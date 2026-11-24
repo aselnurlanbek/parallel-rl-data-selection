@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parallel-rl-data-selection"
+version = "0.1.0"
+description = "GPU-accelerated clustering and distributed reinforcement learning for selecting LLM fine-tuning data."
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "transformers>=4.51",
+    "peft",
+    "accelerate",
+    "datasets",
+    "scikit-learn",
+    "pandas",
+    "pyarrow",
+    "pyyaml",
+    "sentence-transformers",
+    "ray[default]",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: needs Hugging Face Hub access"]

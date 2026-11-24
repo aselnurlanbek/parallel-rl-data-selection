@@ -60,3 +60,7 @@ outputs/
 *.ckpt
 *.pt
 *.pth
+
+# Project data and run outputs
+data/
+results/

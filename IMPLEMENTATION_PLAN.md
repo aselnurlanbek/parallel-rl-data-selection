@@ -45,7 +45,7 @@ The paper uses a dense per-step reward from a small proxy model (change in proxy
 2. **Subset policy.** The policy is a vector of k state-independent logits. Construct a subset as follows:
    - A cluster is *eligible* if it has not been chosen yet and still has unused examples.
    - Sample eligible clusters one at a time without replacement. At each step, compute the probability with a softmax over the **remaining eligible clusters only**, so the log probability matches the actual sampling distribution (Plackett–Luce).
-   - Add all examples from each chosen cluster until the next cluster would exceed the subset size. Fill the remainder by drawing distinct examples uniformly at random from that last cluster, using the trial seed. Every subset therefore has exactly the fixed size.
+   - Each chosen cluster contributes a fixed quota of distinct examples drawn at random with the trial seed (`search.examples_per_cluster`, default 360), until the next cluster would exceed the subset size. The last cluster contributes only the remainder. Every subset therefore has exactly the fixed size. A quota is needed because AG News clusters at k = 32 hold 1.4k–9k examples (median 3.3k) and are 83% single-label on average: whole clusters would put only one to three label-skewed clusters in a 5% subset. With the quota, about 16 of 32 clusters enter each subset, as in the paper's per-cluster subsampling.
    - Log the ordered cluster choices, the per-step log probabilities, the example IDs, and the seed.
 
 3. **Policy update (REINFORCE).**

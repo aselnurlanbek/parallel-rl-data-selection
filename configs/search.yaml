@@ -1,0 +1,29 @@
+# Days 3-5: cluster-policy search with one worker, plus the size-matched random-search baseline.
+# Model, LoRA, data and train settings come from the pilot config.
+# Replace the TODO(pilot) values with the measured ones from results/pilot/summary.json.
+base: pilot.yaml
+
+embed:
+  model: sentence-transformers/all-MiniLM-L6-v2
+  dir: data/embeddings
+  batch_size: 512
+  max_length: 128
+
+cluster:
+  k: 32
+  dir: data/clusters
+  batch_size: 4096        # mini-batch size for k-means updates
+  iters: 300              # ~10 passes over the 115k pool
+  init_sample: 20000      # k-means++ initialization sample
+
+search:
+  train_steps: 300        # TODO(pilot)
+  examples_per_cluster: 360  # random draw per chosen cluster -> ~16 of 32 clusters per subset;
+                             # null = whole clusters (only 1-3 clusters fit in a 5% subset)
+  batch_size: 4           # candidates per policy update; fixed across all runs
+  num_updates: 25         # TODO(pilot): total trials = batch_size * num_updates
+  policy_lr: 0.1
+  normalize_advantage: true
+  entropy_coef: 0.01
+  reference_score: null   # TODO(pilot): e.g. mean random-subset val macro-F1; reporting only
+  output_dir: results/search

@@ -37,6 +37,30 @@ python -m parallel_rl_data_selection.pilot "pilot.train_steps=[3]" train.batch_s
     train.max_eval_examples=64 pilot.output=results/smoke_cpu/trials.jsonl
 ```
 
+## Days 3–5: clustering and single-worker search
+
+```bash
+# Embed the pool with all-MiniLM-L6-v2 and run PyTorch mini-batch k-means (k=32).
+# Cached in data/embeddings and data/clusters, keyed by example ID; timings in each meta.json.
+python -m parallel_rl_data_selection.cluster
+
+# Cluster-policy REINFORCE search and the size-matched random-search baseline (one worker).
+python -m parallel_rl_data_selection.search --method rl
+python -m parallel_rl_data_selection.search --method random
+```
+
+Each run writes `results/search/<method>_seed<seed>/` with `trials.jsonl` (clusters, log probabilities, reward, timings per candidate), `updates.jsonl` (rewards, policy entropy, top clusters per update), `candidates/` (example IDs), `winner.json` and `summary.json`. Both methods use identical trial seeds, subset size, training steps and budget. Set the `TODO(pilot)` values in `configs/search.yaml` from the pilot first.
+
+Each chosen cluster contributes `search.examples_per_cluster` random examples (default 360, about 16 of 32 clusters per 5% subset). With whole clusters, a 5% subset would hold only one to three label-skewed clusters.
+
+Quick CPU smoke run of the search (a few minutes):
+
+```bash
+python -m parallel_rl_data_selection.search --method rl --force train.subset_size=64 \
+    search.examples_per_cluster=8 search.train_steps=3 search.batch_size=2 search.num_updates=2 \
+    train.batch_size=4 train.max_eval_examples=64 search.output_dir=results/smoke_cpu/search
+```
+
 ## Tests
 
 ```bash
@@ -46,7 +70,7 @@ pytest -m "not network"
 
 ## Layout
 
-- `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `config.py`.
-- `configs/` — experiment settings.
-- `tests/` — split isolation and determinism, trial reproducibility and adapter reset.
+- `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (cluster policy, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `config.py`.
+- `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`).
+- `tests/` — split isolation, trial reproducibility and adapter reset, k-means, exact subset size, without-replacement log probabilities, REINFORCE learning on a synthetic reward, and trial-budget parity between methods.
 - `reports/` — timing and quality tables.

@@ -84,6 +84,45 @@ Model-free check of the Ray path on any machine (2 s sleep per trial):
 python -m parallel_rl_data_selection.replay --runner synthetic parallel.gpus_per_worker=0 synthetic.trial_s=2
 ```
 
+## Days 9–10: final evaluation and report
+
+```bash
+# Retrain every search winner, one single random subset, and the full pool with the final
+# recipe (final.* in configs/search.yaml) and score on the official test set.
+# Resumable: (source, seed) pairs already in results/final/records.jsonl are skipped.
+python -m parallel_rl_data_selection.final
+python -m parallel_rl_data_selection.final --runs results/search/rl_seed0_ray1 --skip-full
+
+# Collect preprocessing, search, speedup, replay and test results
+python -m parallel_rl_data_selection.report     # -> reports/results.md, reports/results.json
+```
+
+## Demo
+
+Runs every stage on a 4,000-example pool with tiny trials (`configs/demo.yaml`); CPU is enough and the numbers are not results.
+
+```bash
+conda activate parallel-rl-ds
+bash scripts/demo.sh      # -> results/demo/report/results.md
+```
+
+## Full experiment
+
+```bash
+python -m parallel_rl_data_selection.pilot                     # set TODO(pilot) values from results/pilot/summary.json
+python -m parallel_rl_data_selection.cluster --force           # re-time embedding/clustering on GPU
+for seed in 0 1 2; do
+  python -m parallel_rl_data_selection.search --method rl --evaluator ray --workers 1 search.seed=$seed
+  python -m parallel_rl_data_selection.search --method rl --evaluator ray --workers 2 search.seed=$seed   # needs 2 GPUs
+  python -m parallel_rl_data_selection.search --method random --evaluator ray --workers 1 search.seed=$seed
+done
+python -m parallel_rl_data_selection.replay
+python -m parallel_rl_data_selection.final
+python -m parallel_rl_data_selection.report
+```
+
+`search.seed` varies policy sampling, the random baseline and trial seeds; the top-level `seed` fixes the splits and clusters and should stay the same across compared runs.
+
 ## Tests
 
 ```bash

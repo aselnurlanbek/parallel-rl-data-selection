@@ -101,3 +101,15 @@ def test_quota_mode_uses_many_clusters(tmp_path):
 def test_batch_size_one_is_rejected(tmp_path):
     with pytest.raises(ValueError):
         run_search(cfg(batch=1), "rl", FakeEvaluator(), members(), tmp_path, 50)
+
+
+def test_search_seed_overrides_top_level_seed(tmp_path):
+    from parallel_rl_data_selection.search import search_seed
+
+    assert search_seed({"seed": 0, "search": {}}) == 0
+    assert search_seed({"seed": 0, "search": {"seed": None}}) == 0
+    c = cfg(updates=1, batch=2)
+    c["search"]["seed"] = 3
+    ev = FakeEvaluator()
+    run_search(c, "random", ev, members(), tmp_path, 50)
+    assert [t.seed for t in ev.calls] == [trial_seed(3, 0), trial_seed(3, 1)]

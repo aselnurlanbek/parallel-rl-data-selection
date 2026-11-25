@@ -62,6 +62,15 @@ class SerialEvaluator:
         ]
 
 
+def search_seed(cfg: dict) -> int:
+    """Seed of the search (policy sampling, random baseline, trial seeds).
+
+    ``search.seed`` varies the search while splits and clusters stay on the top-level seed.
+    """
+    seed = cfg.get("search", {}).get("seed")
+    return cfg["seed"] if seed is None else seed
+
+
 def trial_seed(run_seed: int, index: int) -> int:
     """Seed of candidate ``index``; shared by every method for a given run seed."""
     return run_seed * 100_000 + index
@@ -82,7 +91,7 @@ def run_search(
     batch, updates = scfg["batch_size"], scfg["num_updates"]
     if batch < 2:
         raise ValueError("search.batch_size must be at least 2 for a batch-mean baseline")
-    seed = cfg["seed"]
+    seed = search_seed(cfg)
     ref = scfg.get("reference_score")
 
     per_cluster = scfg.get("examples_per_cluster")
@@ -259,7 +268,7 @@ def main() -> None:
     tag = "serial" if args.evaluator == "serial" else f"ray{args.workers}"
     if args.runner == "synthetic":
         tag += "_synthetic"
-    out_dir = Path(cfg["search"]["output_dir"]) / f"{args.method}_seed{cfg['seed']}_{tag}"
+    out_dir = Path(cfg["search"]["output_dir"]) / f"{args.method}_seed{search_seed(cfg)}_{tag}"
     if out_dir.exists():
         if not args.force:
             raise SystemExit(f"{out_dir} exists; pass --force to overwrite")

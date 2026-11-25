@@ -45,6 +45,7 @@ class TrialRunner:
         device: str | None = None,
         model: torch.nn.Module | None = None,
         tokenizer: Any | None = None,
+        eval_splits: Iterable[str] = ("val",),
     ) -> None:
         self.cfg = cfg
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
@@ -71,12 +72,19 @@ class TrialRunner:
         self.load_seconds = time.perf_counter() - t0
 
         t0 = time.perf_counter()
-        max_val = cfg["train"].get("max_eval_examples")
-        val = load_split(cfg, "val")
-        if max_val:
-            val = val.sample(n=min(max_val, len(val)), random_state=cfg["seed"])
-        self.val_labels = val["label"].to_numpy()
-        self.val_tokens = self._tokenize(val["text"])
+        self.eval_splits = tuple(eval_splits)
+        if not set(self.eval_splits) <= {"val", "test"}:
+            raise ValueError("eval_splits may contain only 'val' and 'test'")
+        caps = {
+            "val": cfg["train"].get("max_eval_examples"),
+            "test": cfg["train"].get("max_test_examples"),
+        }
+        self.eval_data: dict[str, tuple[list[list[int]], np.ndarray]] = {}
+        for split in self.eval_splits:
+            frame = load_split(cfg, split)
+            if caps[split]:
+                frame = frame.sample(n=min(caps[split], len(frame)), random_state=cfg["seed"])
+            self.eval_data[split] = (self._tokenize(frame["text"]), frame["label"].to_numpy())
         pool = load_split(cfg, "pool")
         self.pool_tokens = dict(zip(pool["id"], self._tokenize(pool["text"])))
         self.pool_labels = dict(zip(pool["id"], pool["label"].astype(int)))
@@ -140,20 +148,22 @@ class TrialRunner:
             p.requires_grad_(False)
 
     @torch.no_grad()
-    def evaluate(self, model: torch.nn.Module) -> dict[str, float]:
+    def evaluate(self, model: torch.nn.Module, split: str = "val") -> dict[str, float]:
         model.eval()
+        tokens, labels = self.eval_data[split]
         bs = self.cfg["train"]["eval_batch_size"]
-        order = np.argsort([len(s) for s in self.val_tokens])
+        order = np.argsort([len(s) for s in tokens])
         preds = np.empty(len(order), dtype=int)
         for start in range(0, len(order), bs):
             idx = order[start : start + bs]
-            ids, mask = self._collate([self.val_tokens[i] for i in idx])
+            ids, mask = self._collate([tokens[i] for i in idx])
             with self._autocast():
                 logits = model(input_ids=ids, attention_mask=mask).logits
             preds[idx] = logits.argmax(-1).cpu().numpy()
         return {
-            "val_macro_f1": float(f1_score(self.val_labels, preds, average="macro")),
-            "val_accuracy": float(accuracy_score(self.val_labels, preds)),
+            f"{split}_macro_f1": float(f1_score(labels, preds, average="macro")),
+            f"{split}_accuracy": float(accuracy_score(labels, preds)),
+            f"{split}_n": int(len(labels)),
         }
 
     def run(self, example_ids: list[str], train_steps: int, seed: int) -> dict[str, Any]:
@@ -206,7 +216,9 @@ class TrialRunner:
             train_s = time.perf_counter() - t0
 
             t0 = time.perf_counter()
-            metrics = self.evaluate(model)
+            metrics = {}
+            for split in self.eval_splits:
+                metrics.update(self.evaluate(model, split))
             self._sync()
             eval_s = time.perf_counter() - t0
         finally:

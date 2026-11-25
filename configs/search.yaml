@@ -17,6 +17,7 @@ cluster:
   init_sample: 20000      # k-means++ initialization sample
 
 search:
+  seed: null              # null = top-level seed; vary this (not `seed`) to repeat searches
   train_steps: 300        # TODO(pilot)
   examples_per_cluster: 360  # random draw per chosen cluster -> ~16 of 32 clusters per subset;
                              # null = whole clusters (only 1-3 clusters fit in a 5% subset)
@@ -41,3 +42,12 @@ replay:
 
 synthetic:
   trial_s: 0.5            # sleep per trial for --runner synthetic
+
+final:
+  epochs: 3               # TODO(pilot): final recipe for every selected subset
+  seeds: [0, 1, 2]
+  full_data_epochs: 1     # full-data reference (115k examples)
+  full_data_seeds: [0]
+  full_data_max_steps: null
+  train: {}               # optional overrides of the train section for final retraining
+  output_dir: results/final

@@ -48,7 +48,7 @@ def runner(tmp_path_factory):
             "eval_batch_size": 32,
         },
     }
-    return TrialRunner(cfg, device="cpu", model=model, tokenizer=tok)
+    return TrialRunner(cfg, device="cpu", model=model, tokenizer=tok, eval_splits=("val", "test"))
 
 
 def base_checksum(runner):
@@ -102,3 +102,9 @@ def test_rejects_ids_outside_pool(runner):
         runner.run(val_like[:5], train_steps=1, seed=0)
     with pytest.raises(ValueError, match="duplicates"):
         runner.run(pool_subset(runner, 5) * 2, train_steps=1, seed=0)
+
+
+def test_scores_val_and_test(runner):
+    rec = runner.run(pool_subset(runner, n=20), train_steps=2, seed=0)
+    assert rec["val_n"] == 60 and rec["test_n"] == 50
+    assert 0.0 <= rec["test_macro_f1"] <= 1.0 and 0.0 <= rec["test_accuracy"] <= 1.0

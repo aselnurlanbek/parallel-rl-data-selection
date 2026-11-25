@@ -57,3 +57,15 @@ def test_val_is_stratified():
 def test_val_size_bounds(val_size):
     with pytest.raises(ValueError):
         stratified_val_indices(np.zeros(1000), val_size=val_size, seed=0)
+
+
+def test_pool_size_subsample_is_stratified_and_disjoint():
+    train, test = fake_frames(n_train=4000)
+    full = build_splits(train, test, val_size=400, seed=0)
+    small = build_splits(train, test, val_size=400, seed=0, pool_size=1000)
+    assert len(small["pool"]) == 1000
+    assert small["val"]["id"].tolist() == full["val"]["id"].tolist()
+    assert set(small["pool"]["id"]) <= set(full["pool"]["id"])
+    full_p = full["pool"]["label"].value_counts(normalize=True).sort_index()
+    small_p = small["pool"]["label"].value_counts(normalize=True).sort_index()
+    assert (full_p - small_p).abs().max() <= 1 / 1000 + 1e-9

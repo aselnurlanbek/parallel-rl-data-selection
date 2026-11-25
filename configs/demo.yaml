@@ -1,0 +1,50 @@
+# Small end-to-end demo: every stage of the pipeline on a 4,000-example pool with tiny trials.
+# Runs on CPU in minutes; numbers are not meaningful results. Outputs go to data/demo and results/demo.
+base: search.yaml
+
+data:
+  dir: data/demo/splits
+  val_size: 400
+  pool_size: 4000
+
+train:
+  subset_size: 200
+  batch_size: 8
+  eval_batch_size: 32
+  max_eval_examples: 128
+  max_test_examples: 256
+
+embed:
+  dir: data/demo/embeddings
+
+cluster:
+  k: 8
+  dir: data/demo/clusters
+  batch_size: 1024
+  iters: 50
+  init_sample: 4000
+
+search:
+  train_steps: 10
+  examples_per_cluster: 40
+  batch_size: 2
+  num_updates: 2
+  output_dir: results/demo/search
+
+parallel:
+  gpus_per_worker: 0
+  cpus_per_worker: 4
+
+replay:
+  num_candidates: 4
+  workers: [1, 2]
+  output_dir: results/demo/replay
+
+final:
+  epochs: 1
+  seeds: [0]
+  full_data_max_steps: 25
+  output_dir: results/demo/final
+
+pilot:
+  output: results/demo/pilot/trials.jsonl

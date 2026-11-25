@@ -49,17 +49,29 @@ def ids_digest(ids: list[str] | pd.Series) -> str:
 
 
 def build_splits(
-    train: pd.DataFrame, test: pd.DataFrame, val_size: int, seed: int
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    val_size: int,
+    seed: int,
+    pool_size: int | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Build pool/val/test frames with columns ``id, text, label`` from raw HF frames."""
+    """Build pool/val/test frames with columns ``id, text, label`` from raw HF frames.
+
+    ``pool_size`` optionally keeps a stratified subsample of the pool (for demos and
+    reduced-compute runs); IDs still refer to the original rows.
+    """
     train = train.reset_index(drop=True).assign(id=lambda d: "train-" + d.index.astype(str))
     test = test.reset_index(drop=True).assign(id=lambda d: "test-" + d.index.astype(str))
     val_idx = stratified_val_indices(train["label"].to_numpy(), val_size, seed)
     is_val = np.zeros(len(train), dtype=bool)
     is_val[val_idx] = True
     cols = ["id", "text", "label"]
+    pool = train.loc[~is_val, cols].reset_index(drop=True)
+    if pool_size:
+        keep = stratified_val_indices(pool["label"].to_numpy(), pool_size, seed + 1)
+        pool = pool.iloc[keep].reset_index(drop=True)
     return {
-        "pool": train.loc[~is_val, cols].reset_index(drop=True),
+        "pool": pool,
         "val": train.loc[is_val, cols].reset_index(drop=True),
         "test": test[cols].reset_index(drop=True),
     }
@@ -71,23 +83,33 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
     manifest_path = out / "manifest.json"
     if manifest_path.exists() and not force:
         manifest = json.loads(manifest_path.read_text())
-        if manifest["seed"] == cfg["seed"] and manifest["val_size"] == cfg["data"]["val_size"]:
+        if (
+            manifest["seed"] == cfg["seed"]
+            and manifest["val_size"] == cfg["data"]["val_size"]
+            and manifest.get("pool_size") == cfg["data"].get("pool_size")
+        ):
             return out
         raise RuntimeError(
-            f"{manifest_path} was built with a different seed/val_size; pass --force to rebuild"
+            f"{manifest_path} was built with a different seed/val_size/pool_size; "
+            "pass --force to rebuild"
         )
 
     from datasets import load_dataset
 
     ds = load_dataset(cfg["data"]["dataset"])
     splits = build_splits(
-        ds["train"].to_pandas(), ds["test"].to_pandas(), cfg["data"]["val_size"], cfg["seed"]
+        ds["train"].to_pandas(),
+        ds["test"].to_pandas(),
+        cfg["data"]["val_size"],
+        cfg["seed"],
+        pool_size=cfg["data"].get("pool_size"),
     )
     out.mkdir(parents=True, exist_ok=True)
     manifest = {
         "dataset": cfg["data"]["dataset"],
         "seed": cfg["seed"],
         "val_size": cfg["data"]["val_size"],
+        "pool_size": cfg["data"].get("pool_size"),
         "label_names": list(LABEL_NAMES),
         "splits": {},
     }

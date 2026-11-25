@@ -28,6 +28,18 @@ The paper uses a dense per-step reward from a small proxy model (change in proxy
 | Classifier | `AutoModelForSequenceClassification` on Qwen3-0.6B + LoRA | Faster than generative labels and gives macro-F1 directly |
 | Candidate batch per policy update | 4 (6–8 if budget allows) | Fixed across all runs |
 | Replay tolerance | ≤ 0.5 macro-F1 points per trial | GPU training is not bit-exact |
+| Training steps per trial | 300 (batch size 16, ~0.83 epochs) | Pilot: 64 s per trial (55 s training, 9 s validation), validation macro-F1 0.912 |
+| Trial budget per search | 100 (25 updates × 4 candidates) | ~1.8 h on one worker; 224 trials would fit in 4 h |
+| Peak GPU memory per trial | 5.5 GB | Two workers fit on one 24 GB GPU for the contention experiment |
+
+### Pilot measurements (RTX 3090, one random 5% subset, trial seeds 0 and 1)
+
+| Training steps | Validation macro-F1 (two seeds) | Seconds per trial | Trials in 4 h, one worker |
+| --- | --- | --- | --- |
+| 150 | 0.8957, 0.8972 | 37 | 385 |
+| 300 | 0.9103, 0.9142 | 64 | 224 |
+
+The two seeds at 300 steps differ by 0.4 macro-F1 points on the same subset. That is close to the 0.5-point replay tolerance and is the noise floor that subset differences have to exceed. It comes from two trials, so it is a first look, not an estimate.
 
 ## Schedule
 

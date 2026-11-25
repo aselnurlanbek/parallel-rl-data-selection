@@ -49,7 +49,7 @@ python -m parallel_rl_data_selection.search --method rl
 python -m parallel_rl_data_selection.search --method random
 ```
 
-Each run writes `results/search/<method>_seed<seed>/` with `trials.jsonl` (clusters, log probabilities, reward, timings per candidate), `updates.jsonl` (rewards, policy entropy, top clusters per update), `candidates/` (example IDs), `winner.json` and `summary.json`. Both methods use identical trial seeds, subset size, training steps and budget. Set the `TODO(pilot)` values in `configs/search.yaml` from the pilot first.
+Each run writes `results/search/<method>_seed<seed>/` with `trials.jsonl` (clusters, log probabilities, reward, timings per candidate), `updates.jsonl` (rewards, policy entropy, top clusters per update), `candidates/` (example IDs), `winner.json` and `summary.json`. Both methods use identical trial seeds, subset size, training steps and budget. The pilot-derived values in `configs/search.yaml` (training steps, trial budget, reference score) come from `results/pilot/summary.json`; re-run the pilot and update them on different hardware.
 
 Each chosen cluster contributes `search.examples_per_cluster` random examples (default 360, about 16 of 32 clusters per 5% subset). With whole clusters, a 5% subset would hold only one to three label-skewed clusters.
 
@@ -109,7 +109,7 @@ bash scripts/demo.sh      # -> results/demo/report/results.md
 ## Full experiment
 
 ```bash
-python -m parallel_rl_data_selection.pilot                     # set TODO(pilot) values from results/pilot/summary.json
+python -m parallel_rl_data_selection.pilot                     # check the pilot-derived values in configs/search.yaml
 python -m parallel_rl_data_selection.cluster --force           # re-time embedding/clustering on GPU
 for seed in 0 1 2; do
   python -m parallel_rl_data_selection.search --method rl --evaluator ray --workers 1 search.seed=$seed

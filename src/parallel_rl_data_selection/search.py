@@ -177,6 +177,7 @@ def run_search(
                         "generate_s": gen_s,
                         "evaluate_wall_s": eval_wall_s,
                         "policy_update_s": update_s,
+                        "batch_stats": getattr(evaluator, "last_batch_stats", None),
                         **stats,
                     }
                 )
@@ -232,15 +233,33 @@ def main() -> None:
     from .embed import embed_pool
     from .pilot import subset_size as resolve_subset_size
 
-    p = argparse.ArgumentParser(description="Run RL or random subset search with one worker.")
+    p = argparse.ArgumentParser(description="Run RL or random subset search.")
     p.add_argument("--config", default="configs/search.yaml")
     p.add_argument("--method", choices=METHODS, required=True)
+    p.add_argument(
+        "--evaluator",
+        choices=("serial", "ray"),
+        default="serial",
+        help="serial: one in-process runner; ray: persistent Ray workers",
+    )
+    p.add_argument("--workers", type=int, default=1, help="Ray workers (with --evaluator ray)")
+    p.add_argument(
+        "--runner",
+        choices=("trial", "synthetic"),
+        default="trial",
+        help="synthetic: model-free stand-in for testing Ray scheduling",
+    )
     p.add_argument("--force", action="store_true", help="overwrite an existing run directory")
     p.add_argument("overrides", nargs="*")
     args = p.parse_args()
     cfg = load_config(args.config, args.overrides)
+    if args.evaluator == "serial" and (args.workers != 1 or args.runner != "trial"):
+        p.error("--workers and --runner synthetic need --evaluator ray")
 
-    out_dir = Path(cfg["search"]["output_dir"]) / f"{args.method}_seed{cfg['seed']}"
+    tag = "serial" if args.evaluator == "serial" else f"ray{args.workers}"
+    if args.runner == "synthetic":
+        tag += "_synthetic"
+    out_dir = Path(cfg["search"]["output_dir"]) / f"{args.method}_seed{cfg['seed']}_{tag}"
     if out_dir.exists():
         if not args.force:
             raise SystemExit(f"{out_dir} exists; pass --force to overwrite")
@@ -252,17 +271,48 @@ def main() -> None:
     members = load_clusters(cfg)
     size = resolve_subset_size(cfg, len(load_split(cfg, "pool")))
 
-    from .trial import TrialRunner
+    t0 = time.perf_counter()
+    if args.evaluator == "serial":
+        from .trial import TrialRunner
 
-    runner = TrialRunner(cfg)
-    summary = run_search(cfg, args.method, SerialEvaluator(runner), members, out_dir, size)
+        runner = TrialRunner(cfg)
+        evaluator = SerialEvaluator(runner)
+        worker_info = [
+            {
+                "worker_id": 0,
+                "model_load_s": runner.load_seconds,
+                "tokenize_s": runner.tokenize_seconds,
+            }
+        ]
+    else:
+        from .parallel import RayEvaluator
+
+        pcfg = cfg["parallel"]
+        evaluator = RayEvaluator(
+            cfg,
+            args.workers,
+            gpus_per_worker=pcfg["gpus_per_worker"],
+            cpus_per_worker=pcfg["cpus_per_worker"],
+            runner_kind=args.runner,
+        )
+        worker_info = evaluator.worker_info
+    evaluator_startup_s = time.perf_counter() - t0
+
+    try:
+        summary = run_search(cfg, args.method, evaluator, members, out_dir, size)
+    finally:
+        if hasattr(evaluator, "shutdown"):
+            evaluator.shutdown()
     preprocessing = {
         name: json.loads((Path(cfg[name]["dir"]) / "meta.json").read_text())
         for name in ("embed", "cluster")
     }
     summary.update(
-        model_load_s=runner.load_seconds,
-        tokenize_s=runner.tokenize_seconds,
+        evaluator=args.evaluator,
+        runner=args.runner,
+        gpus_per_worker=getattr(evaluator, "gpus_per_worker", None),
+        evaluator_startup_s=evaluator_startup_s,
+        worker_info=worker_info,
         embed_encode_s=preprocessing["embed"]["encode_s"],
         embed_device=preprocessing["embed"]["device"],
         cluster_fit_s=preprocessing["cluster"]["fit_s"],

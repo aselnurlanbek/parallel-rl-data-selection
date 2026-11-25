@@ -27,3 +27,17 @@ search:
   entropy_coef: 0.01
   reference_score: null   # TODO(pilot): e.g. mean random-subset val macro-F1; reporting only
   output_dir: results/search
+
+parallel:
+  gpus_per_worker: 1.0    # one GPU per Ray worker; 0.5 lets two workers share one GPU
+                          # (a contention experiment, not the plan's multi-GPU speedup)
+  cpus_per_worker: 4
+
+replay:
+  num_candidates: 8       # predetermined candidates, evaluated in batches of search.batch_size
+  workers: [1, 2]
+  tolerance: 0.005        # max |macro-F1 difference| per candidate (0.5 points)
+  output_dir: results/replay
+
+synthetic:
+  trial_s: 0.5            # sleep per trial for --runner synthetic

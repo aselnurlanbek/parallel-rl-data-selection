@@ -61,6 +61,29 @@ python -m parallel_rl_data_selection.search --method rl --force train.subset_siz
     train.batch_size=4 train.max_eval_examples=64 search.output_dir=results/smoke_cpu/search
 ```
 
+## Days 6–8: synchronous Ray evaluation
+
+Each Ray worker is a persistent actor that reserves `parallel.gpus_per_worker` GPUs, loads the base model once, and runs trials on request with a fresh LoRA adapter each time. The evaluator hands the next candidate to whichever worker frees up and returns once the whole batch is done; the policy updates once per batch.
+
+```bash
+# Search with Ray workers (output: results/search/<method>_seed<seed>_ray<N>/)
+python -m parallel_rl_data_selection.search --method rl --evaluator ray --workers 1
+python -m parallel_rl_data_selection.search --method rl --evaluator ray --workers 2
+
+# Replay one fixed candidate set on 1 and 2 workers: reward agreement, overlap, speedup
+python -m parallel_rl_data_selection.replay
+```
+
+`results/replay/seed<seed>/report.json` reports, per worker count: evaluation wall time and speedup (worker startup excluded and timed separately), max per-candidate reward difference against `replay.tolerance` (0.5 macro-F1 points), timestamp overlap, worker idle time and dispatch latency. `updates.jsonl` in each search run also logs per-batch idle time and overlap.
+
+Ray refuses to start more workers than there are GPUs. To run two workers on one GPU set `parallel.gpus_per_worker=0.5`; that measures contention, not the one-GPU-per-worker speedup.
+
+Model-free check of the Ray path on any machine (2 s sleep per trial):
+
+```bash
+python -m parallel_rl_data_selection.replay --runner synthetic parallel.gpus_per_worker=0 synthetic.trial_s=2
+```
+
 ## Tests
 
 ```bash
@@ -70,7 +93,7 @@ pytest -m "not network"
 
 ## Layout
 
-- `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (cluster policy, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `config.py`.
+- `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (cluster policy, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `parallel.py` (Ray workers and evaluator), `replay.py` (1 vs N worker replay), `config.py`.
 - `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`).
-- `tests/` — split isolation, trial reproducibility and adapter reset, k-means, exact subset size, without-replacement log probabilities, REINFORCE learning on a synthetic reward, and trial-budget parity between methods.
+- `tests/` — split isolation, trial reproducibility and adapter reset, k-means, exact subset size, without-replacement log probabilities, REINFORCE learning on a synthetic reward, trial-budget parity between methods, and Ray result order, overlap, speedup and GPU over-subscription refusal.
 - `reports/` — timing and quality tables.

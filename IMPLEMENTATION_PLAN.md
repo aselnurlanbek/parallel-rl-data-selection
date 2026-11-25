@@ -71,6 +71,7 @@ The paper uses a dense per-step reward from a small proxy model (change in proxy
 
 - Record search wall-clock time, completed trials, and speedup calculated as one-worker time divided by two-worker time. With synchronous batches the ideal is close to 2×, capped by the slowest trial per batch, so also report per-trial overhead (setup, Ray scheduling, idle waiting). Time embeddings and clustering separately so preprocessing cost is visible.
 - Report test accuracy and macro-F1 for one-worker RL, two-worker RL, random search, a single random subset, and full data. Report policy entropy curves for the RL runs. Aim for three seeds if the pilot budget allows. With one seed, present the results as a pilot and leave quality preservation unconfirmed.
+- The current development machine has one RTX 3090 (24 GB). On it, the one-GPU fallback below applies: validate the Ray path with one worker, and optionally run two workers sharing the GPU (`parallel.gpus_per_worker=0.5`) as a clearly labeled contention experiment. The one-vs-two-GPU speedup needs a second GPU.
 - If compute is tight, drop the label-noise condition first, then the full-data baseline. Reduce the sampled pool or trial budget equally across compared methods. If only one GPU is available, complete the reference experiment and validate the Ray path with one worker. Leave multi-GPU speedup unmeasured.
 
 ## Repository layout

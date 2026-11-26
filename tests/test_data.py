@@ -69,3 +69,22 @@ def test_pool_size_subsample_is_stratified_and_disjoint():
     full_p = full["pool"]["label"].value_counts(normalize=True).sort_index()
     small_p = small["pool"]["label"].value_counts(normalize=True).sort_index()
     assert (full_p - small_p).abs().max() <= 1 / 1000 + 1e-9
+
+
+def test_label_noise_flips_exact_fraction_of_pool_only():
+    train, test = fake_frames(n_train=4000)
+    clean = build_splits(train, test, val_size=400, seed=0)
+    noise = {"rate": 0.2, "seed": 0}
+    noisy = build_splits(train, test, val_size=400, seed=0, label_noise=noise)
+    again = build_splits(train, test, val_size=400, seed=0, label_noise=noise)
+    pool = noisy["pool"]
+    assert pool["id"].tolist() == clean["pool"]["id"].tolist()
+    assert pool["clean_label"].tolist() == clean["pool"]["label"].tolist()
+    flipped = pool["label"] != pool["clean_label"]
+    assert flipped.sum() == round(0.2 * len(pool))
+    assert set(pool["label"]) <= {0, 1, 2, 3}
+    assert pool["label"].tolist() == again["pool"]["label"].tolist()
+    for name in ("val", "test"):
+        assert noisy[name].equals(clean[name])
+    # Flips land on every other class, not just one.
+    assert ((pool["label"] - pool["clean_label"]) % 4)[flipped].nunique() == 3

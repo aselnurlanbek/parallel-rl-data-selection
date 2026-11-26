@@ -48,17 +48,37 @@ def ids_digest(ids: list[str] | pd.Series) -> str:
     return hashlib.sha256("\n".join(ids).encode()).hexdigest()[:16]
 
 
+def add_label_noise(pool: pd.DataFrame, rate: float, seed: int) -> pd.DataFrame:
+    """Flip the labels of exactly ``round(rate * len(pool))`` rows to a different class.
+
+    The new class is uniform over the other classes. The original label is kept in
+    ``clean_label``; ``label`` holds the noisy one that training sees.
+    """
+    if not 0 < rate < 1:
+        raise ValueError(f"label noise rate must be in (0, 1), got {rate}")
+    rng = np.random.default_rng(seed)
+    clean = pool["label"].to_numpy()
+    n_classes = len(LABEL_NAMES)
+    rows = rng.choice(len(pool), size=round(rate * len(pool)), replace=False)
+    noisy = clean.copy()
+    noisy[rows] = (clean[rows] + rng.integers(1, n_classes, size=len(rows))) % n_classes
+    return pool.assign(clean_label=clean, label=noisy)
+
+
 def build_splits(
     train: pd.DataFrame,
     test: pd.DataFrame,
     val_size: int,
     seed: int,
     pool_size: int | None = None,
+    label_noise: dict | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Build pool/val/test frames with columns ``id, text, label`` from raw HF frames.
 
     ``pool_size`` optionally keeps a stratified subsample of the pool (for demos and
-    reduced-compute runs); IDs still refer to the original rows.
+    reduced-compute runs); IDs still refer to the original rows. ``label_noise``
+    (``{"rate": ..., "seed": ...}``) flips that fraction of pool labels; validation and
+    test stay clean, and the pool's membership and IDs do not change.
     """
     train = train.reset_index(drop=True).assign(id=lambda d: "train-" + d.index.astype(str))
     test = test.reset_index(drop=True).assign(id=lambda d: "test-" + d.index.astype(str))
@@ -70,6 +90,8 @@ def build_splits(
     if pool_size:
         keep = stratified_val_indices(pool["label"].to_numpy(), pool_size, seed + 1)
         pool = pool.iloc[keep].reset_index(drop=True)
+    if label_noise:
+        pool = add_label_noise(pool, label_noise["rate"], label_noise.get("seed", seed))
     return {
         "pool": pool,
         "val": train.loc[is_val, cols].reset_index(drop=True),
@@ -87,10 +109,11 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
             manifest["seed"] == cfg["seed"]
             and manifest["val_size"] == cfg["data"]["val_size"]
             and manifest.get("pool_size") == cfg["data"].get("pool_size")
+            and manifest.get("label_noise") == cfg["data"].get("label_noise")
         ):
             return out
         raise RuntimeError(
-            f"{manifest_path} was built with a different seed/val_size/pool_size; "
+            f"{manifest_path} was built with a different seed/val_size/pool_size/label_noise; "
             "pass --force to rebuild"
         )
 
@@ -103,6 +126,7 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
         cfg["data"]["val_size"],
         cfg["seed"],
         pool_size=cfg["data"].get("pool_size"),
+        label_noise=cfg["data"].get("label_noise"),
     )
     out.mkdir(parents=True, exist_ok=True)
     manifest = {
@@ -110,6 +134,7 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
         "seed": cfg["seed"],
         "val_size": cfg["data"]["val_size"],
         "pool_size": cfg["data"].get("pool_size"),
+        "label_noise": cfg["data"].get("label_noise"),
         "label_names": list(LABEL_NAMES),
         "splits": {},
     }
@@ -120,6 +145,10 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
             "label_counts": {int(k): int(v) for k, v in frame["label"].value_counts().sort_index().items()},
             "ids_sha256_16": ids_digest(frame["id"]),
         }
+        if "clean_label" in frame:
+            manifest["splits"][name]["labels_flipped"] = int(
+                (frame["label"] != frame["clean_label"]).sum()
+            )
     manifest_path.write_text(json.dumps(manifest, indent=2))
     return out
 

@@ -121,6 +121,19 @@ python -m parallel_rl_data_selection.final
 python -m parallel_rl_data_selection.report
 ```
 
+### Optional label-noise condition
+
+`configs/noise.yaml` repeats the search on a copy of the pool with 20% of labels flipped uniformly to a different class (`data.label_noise`). Validation and test stay clean. The pool's IDs are unchanged, so the clean pool's embeddings are reused; splits, clusters and results go to `data/noise20/` and `results/noise20/`.
+
+```bash
+N="--config configs/noise.yaml"
+python -m parallel_rl_data_selection.cluster $N
+python -m parallel_rl_data_selection.search $N --method rl --evaluator ray --workers 1
+python -m parallel_rl_data_selection.search $N --method random --evaluator ray --workers 1
+python -m parallel_rl_data_selection.final $N
+python -m parallel_rl_data_selection.report $N --out reports/noise20
+```
+
 `search.seed` varies policy sampling, the random baseline and trial seeds; the top-level `seed` fixes the splits and clusters and should stay the same across compared runs.
 
 ## Tests
@@ -133,6 +146,6 @@ pytest -m "not network"
 ## Layout
 
 - `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (cluster policy, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `parallel.py` (Ray workers and evaluator), `replay.py` (1 vs N worker replay), `config.py`.
-- `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`).
+- `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`; `noise.yaml` and `demo.yaml` inherit from `search.yaml`).
 - `tests/` — split isolation, trial reproducibility and adapter reset, k-means, exact subset size, without-replacement log probabilities, REINFORCE learning on a synthetic reward, trial-budget parity between methods, and Ray result order, overlap, speedup and GPU over-subscription refusal.
 - `reports/` — timing and quality tables.

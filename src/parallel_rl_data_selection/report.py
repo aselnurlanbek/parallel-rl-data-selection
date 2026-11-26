@@ -142,6 +142,9 @@ def render(res: dict[str, Any], config_path: str) -> str:
     if res["splits"]:
         sp = res["splits"]["splits"]
         rows.append(["Splits", f"pool {sp['pool']['n']:,} / val {sp['val']['n']:,} / test {sp['test']['n']:,}", "—", "—"])
+        if "labels_flipped" in sp["pool"]:
+            flipped = sp["pool"]["labels_flipped"]
+            rows.append(["Label noise", f"{flipped:,} pool labels flipped ({flipped / sp['pool']['n']:.0%}); val and test clean", "—", "—"])
     if res["embed"]:
         e = res["embed"]
         rows.append(["Embedding", e["model"], e["device"], fmt_s(e["encode_s"])])

@@ -1,0 +1,26 @@
+# Optional label-noise condition: the same search on a pool with 20% of labels flipped.
+# Validation and test stay clean. Pool membership and IDs are unchanged, so the clean
+# pool's embeddings are reused; clustering is re-run into its own directory.
+base: search.yaml
+
+data:
+  dir: data/noise20/splits
+  label_noise:
+    rate: 0.2             # fraction of pool labels flipped uniformly to a different class
+    seed: 0
+
+cluster:
+  dir: data/noise20/clusters
+
+search:
+  reference_score: null   # the clean-pool pilot score does not apply here
+  output_dir: results/noise20/search
+
+replay:
+  output_dir: results/noise20/replay
+
+final:
+  output_dir: results/noise20/final
+
+pilot:
+  output: results/noise20/pilot/trials.jsonl

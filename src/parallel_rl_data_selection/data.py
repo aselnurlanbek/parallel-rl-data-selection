@@ -48,18 +48,35 @@ def ids_digest(ids: list[str] | pd.Series) -> str:
     return hashlib.sha256("\n".join(ids).encode()).hexdigest()[:16]
 
 
-def add_label_noise(pool: pd.DataFrame, rate: float, seed: int) -> pd.DataFrame:
-    """Flip the labels of exactly ``round(rate * len(pool))`` rows to a different class.
+def choose_noisy_clusters(cluster_ids: list[int], fraction: float, seed: int) -> list[int]:
+    """Pick ``round(fraction * n_clusters)`` clusters (at least one) to hold the label noise."""
+    if not 0 < fraction <= 1:
+        raise ValueError(f"cluster_fraction must be in (0, 1], got {fraction}")
+    clusters = sorted(set(cluster_ids))
+    n = max(1, round(fraction * len(clusters)))
+    rng = np.random.default_rng([seed, 1])
+    return sorted(int(c) for c in rng.choice(clusters, size=n, replace=False))
 
-    The new class is uniform over the other classes. The original label is kept in
-    ``clean_label``; ``label`` holds the noisy one that training sees.
+
+def add_label_noise(
+    pool: pd.DataFrame, rate: float, seed: int, noisy_ids: set[str] | None = None
+) -> pd.DataFrame:
+    """Flip the labels of exactly ``round(rate * n)`` eligible rows to a different class.
+
+    Every row is eligible unless ``noisy_ids`` is given; then only rows with those IDs are,
+    and ``rate`` applies within them. The new class is uniform over the other classes. The
+    original label is kept in ``clean_label``; ``label`` holds the noisy one that training
+    sees.
     """
     if not 0 < rate < 1:
         raise ValueError(f"label noise rate must be in (0, 1), got {rate}")
     rng = np.random.default_rng(seed)
     clean = pool["label"].to_numpy()
     n_classes = len(LABEL_NAMES)
-    rows = rng.choice(len(pool), size=round(rate * len(pool)), replace=False)
+    eligible = np.arange(len(pool))
+    if noisy_ids is not None:
+        eligible = np.flatnonzero(pool["id"].isin(noisy_ids).to_numpy())
+    rows = rng.choice(eligible, size=round(rate * len(eligible)), replace=False)
     noisy = clean.copy()
     noisy[rows] = (clean[rows] + rng.integers(1, n_classes, size=len(rows))) % n_classes
     return pool.assign(clean_label=clean, label=noisy)
@@ -72,13 +89,15 @@ def build_splits(
     seed: int,
     pool_size: int | None = None,
     label_noise: dict | None = None,
+    noisy_ids: set[str] | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Build pool/val/test frames with columns ``id, text, label`` from raw HF frames.
 
     ``pool_size`` optionally keeps a stratified subsample of the pool (for demos and
     reduced-compute runs); IDs still refer to the original rows. ``label_noise``
-    (``{"rate": ..., "seed": ...}``) flips that fraction of pool labels; validation and
-    test stay clean, and the pool's membership and IDs do not change.
+    (``{"rate": ..., "seed": ...}``) flips that fraction of pool labels, or of the pool rows
+    in ``noisy_ids`` when given; validation and test stay clean, and the pool's membership
+    and IDs do not change.
     """
     train = train.reset_index(drop=True).assign(id=lambda d: "train-" + d.index.astype(str))
     test = test.reset_index(drop=True).assign(id=lambda d: "test-" + d.index.astype(str))
@@ -91,7 +110,9 @@ def build_splits(
         keep = stratified_val_indices(pool["label"].to_numpy(), pool_size, seed + 1)
         pool = pool.iloc[keep].reset_index(drop=True)
     if label_noise:
-        pool = add_label_noise(pool, label_noise["rate"], label_noise.get("seed", seed))
+        pool = add_label_noise(
+            pool, label_noise["rate"], label_noise.get("seed", seed), noisy_ids
+        )
     return {
         "pool": pool,
         "val": train.loc[is_val, cols].reset_index(drop=True),
@@ -119,6 +140,23 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
 
     from datasets import load_dataset
 
+    noise = cfg["data"].get("label_noise")
+    noisy_clusters, noisy_ids = None, None
+    if noise and noise.get("cluster_fraction"):
+        # Structured noise: confined to a random set of clusters. Assignments depend only
+        # on the text, so they come from the clean pool's clustering.
+        path = Path(noise["cluster_dir"]) / "assignments.parquet"
+        if not path.exists():
+            raise RuntimeError(
+                f"{path} not found: cluster the clean pool first "
+                "(python -m parallel_rl_data_selection.cluster)"
+            )
+        assignments = pd.read_parquet(path)
+        noisy_clusters = choose_noisy_clusters(
+            assignments["cluster"].tolist(), noise["cluster_fraction"], noise.get("seed", cfg["seed"])
+        )
+        noisy_ids = set(assignments.loc[assignments["cluster"].isin(noisy_clusters), "id"])
+
     ds = load_dataset(cfg["data"]["dataset"])
     splits = build_splits(
         ds["train"].to_pandas(),
@@ -126,15 +164,19 @@ def prepare_splits(cfg: dict, force: bool = False) -> Path:
         cfg["data"]["val_size"],
         cfg["seed"],
         pool_size=cfg["data"].get("pool_size"),
-        label_noise=cfg["data"].get("label_noise"),
+        label_noise=noise,
+        noisy_ids=noisy_ids,
     )
+    if noisy_ids is not None and not noisy_ids <= set(splits["pool"]["id"]):
+        raise RuntimeError(f"{noise['cluster_dir']} was not built from this pool")
     out.mkdir(parents=True, exist_ok=True)
     manifest = {
         "dataset": cfg["data"]["dataset"],
         "seed": cfg["seed"],
         "val_size": cfg["data"]["val_size"],
         "pool_size": cfg["data"].get("pool_size"),
-        "label_noise": cfg["data"].get("label_noise"),
+        "label_noise": noise,
+        "noisy_clusters": noisy_clusters,
         "label_names": list(LABEL_NAMES),
         "splits": {},
     }

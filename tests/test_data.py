@@ -2,7 +2,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from parallel_rl_data_selection.data import build_splits, stratified_val_indices
+from parallel_rl_data_selection.data import (
+    build_splits,
+    choose_noisy_clusters,
+    stratified_val_indices,
+)
 
 
 def fake_frames(n_train=1000, n_test=200, seed=0):
@@ -88,3 +92,21 @@ def test_label_noise_flips_exact_fraction_of_pool_only():
         assert noisy[name].equals(clean[name])
     # Flips land on every other class, not just one.
     assert ((pool["label"] - pool["clean_label"]) % 4)[flipped].nunique() == 3
+
+
+def test_structured_label_noise_stays_inside_the_noisy_clusters():
+    train, test = fake_frames(n_train=4000)
+    clean = build_splits(train, test, val_size=400, seed=0)
+    ids = clean["pool"]["id"].tolist()
+    cluster_of = {i: n % 8 for n, i in enumerate(ids)}
+    noisy_clusters = choose_noisy_clusters(list(cluster_of.values()), 0.5, seed=0)
+    assert len(noisy_clusters) == 4 and set(noisy_clusters) < set(range(8))
+    assert noisy_clusters == choose_noisy_clusters(list(cluster_of.values()), 0.5, seed=0)
+    noisy_ids = {i for i, c in cluster_of.items() if c in noisy_clusters}
+    pool = build_splits(
+        train, test, val_size=400, seed=0, label_noise={"rate": 0.4, "seed": 0}, noisy_ids=noisy_ids
+    )["pool"]
+    flipped = pool["label"] != pool["clean_label"]
+    inside = pool["id"].isin(noisy_ids)
+    assert flipped[~inside].sum() == 0
+    assert flipped[inside].sum() == round(0.4 * inside.sum())

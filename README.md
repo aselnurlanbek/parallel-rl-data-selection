@@ -49,9 +49,12 @@ python -m parallel_rl_data_selection.search --method rl
 python -m parallel_rl_data_selection.search --method random
 ```
 
-Each run writes `results/search/<method>_seed<seed>/` with `trials.jsonl` (clusters, log probabilities, reward, timings per candidate), `updates.jsonl` (rewards, policy entropy, top clusters per update), `candidates/` (example IDs), `winner.json` and `summary.json`. Both methods use identical trial seeds, subset size, training steps and budget. The pilot-derived values in `configs/search.yaml` (training steps, trial budget, reference score) come from `results/pilot/summary.json`; re-run the pilot and update them on different hardware.
+Each run writes `results/search/<run>_seed<seed>_<evaluator>/` with `trials.jsonl` (per-cluster counts or chosen clusters, log probabilities, reward, timings per candidate), `updates.jsonl` (rewards, policy entropy, top clusters per update), `candidates/` (example IDs), `winner.json` and `summary.json`. `<run>` is `rl-weights`, `rl` (quota construction) or `random`. Both methods use identical trial seeds, subset size, training steps and budget. The pilot-derived values in `configs/search.yaml` (training steps, trial budget, reference score) come from `results/pilot/summary.json`; re-run the pilot and update them on different hardware.
 
-Each chosen cluster contributes `search.examples_per_cluster` random examples (default 360, about 16 of 32 clusters per 5% subset). With whole clusters, a 5% subset would hold only one to three label-skewed clusters.
+`search.construction` sets how the RL policy turns cluster preferences into a subset:
+
+- `weights` (default): the policy holds one log-weight per cluster, starting at the cluster's share of the pool. Each candidate perturbs the log-weights with Gaussian noise (`search.weight_sigma`) and draws examples from every cluster in proportion to the perturbed weights. The starting policy is therefore uniform random sampling, and no cluster is left out. The run also saves `policy_subset.json`, one subset drawn from the final learned weights, which the final evaluation scores next to the validation winner.
+- `quota`: the policy picks clusters, and each chosen cluster contributes `search.examples_per_cluster` random examples (default 360, about 16 of 32 clusters per 5% subset). The first results used this. On AG News it skews labels, because clusters are 83% single-label, and its subsets scored below random ones on average. Pass `search.construction=quota` to reproduce those runs (`rl_seed*`).
 
 Quick CPU smoke run of the search (a few minutes):
 
@@ -134,6 +137,16 @@ python -m parallel_rl_data_selection.final $N
 python -m parallel_rl_data_selection.report $N --out reports/noise20
 ```
 
+`configs/noise_structured.yaml` instead confines the noise to a random half of the clusters (40% of labels flipped there, none elsewhere, about 19% of the pool). With uniform noise every cluster is equally noisy, so a cluster-level policy has nothing to find; here it can learn to draw less from the noisy clusters. The report shows the policy's weight on the noisy clusters at the start and end of each search. It reuses the clean pool's embeddings and clusters, so run the clean `cluster` step first.
+
+```bash
+N="--config configs/noise_structured.yaml"
+python -m parallel_rl_data_selection.search $N --method rl --evaluator ray --workers 1
+python -m parallel_rl_data_selection.search $N --method random --evaluator ray --workers 1
+python -m parallel_rl_data_selection.final $N
+python -m parallel_rl_data_selection.report $N --out reports/noise_structured
+```
+
 `search.seed` varies policy sampling, the random baseline and trial seeds; the top-level `seed` fixes the splits and clusters and should stay the same across compared runs.
 
 ## Tests
@@ -145,7 +158,7 @@ pytest -m "not network"
 
 ## Layout
 
-- `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (cluster policy, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `parallel.py` (Ray workers and evaluator), `replay.py` (1 vs N worker replay), `config.py`.
-- `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`; `noise.yaml` and `demo.yaml` inherit from `search.yaml`).
+- `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (weight and quota cluster policies, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `parallel.py` (Ray workers and evaluator), `replay.py` (1 vs N worker replay), `config.py`.
+- `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`; `noise.yaml`, `noise_structured.yaml` and `demo.yaml` inherit from `search.yaml`).
 - `tests/` — split isolation, trial reproducibility and adapter reset, k-means, exact subset size, without-replacement log probabilities, REINFORCE learning on a synthetic reward, trial-budget parity between methods, and Ray result order, overlap, speedup and GPU over-subscription refusal.
 - `reports/` — timing and quality tables.

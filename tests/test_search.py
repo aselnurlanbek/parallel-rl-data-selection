@@ -113,3 +113,46 @@ def test_search_seed_overrides_top_level_seed(tmp_path):
     ev = FakeEvaluator()
     run_search(c, "random", ev, members(), tmp_path, 50)
     assert [t.seed for t in ev.calls] == [trial_seed(3, 0), trial_seed(3, 1)]
+
+
+def weights_cfg(updates=60, batch=4):
+    c = cfg(updates, batch)
+    c["search"].update(construction="weights", weight_sigma=0.7)
+    return c
+
+
+def test_weights_policy_starts_at_random_and_learns_good_clusters(tmp_path):
+    summary = run_search(
+        weights_cfg(), "rl", FakeEvaluator(), members(), tmp_path, subset_size=50
+    )
+    assert sum(summary["initial_policy_probs"][c] for c in GOOD) == pytest.approx(0.25)
+    assert sum(summary["final_policy_probs"][c] for c in GOOD) > 0.5
+    assert summary["final_kl_from_prior"] > 0.1
+    trials = [json.loads(l) for l in (tmp_path / "trials.jsonl").read_text().splitlines()]
+    for t in trials:
+        assert sum(t["cluster_counts"]) == 50 and t["clusters"] is None
+    # Every cluster appears in the first batch: no cluster is left out by construction.
+    assert all(n > 0 for t in trials[:4] for n in t["cluster_counts"])
+    policy_subset = json.loads((tmp_path / "policy_subset.json").read_text())
+    assert len(set(policy_subset["example_ids"])) == 50
+
+
+def test_weights_and_random_share_budget_and_trial_seeds(tmp_path):
+    ev_rl, ev_rand = FakeEvaluator(), FakeEvaluator()
+    run_search(weights_cfg(3), "rl", ev_rl, members(), tmp_path / "rl", subset_size=50)
+    run_search(weights_cfg(3), "random", ev_rand, members(), tmp_path / "random", subset_size=50)
+    assert [t.seed for t in ev_rl.calls] == [t.seed for t in ev_rand.calls]
+    assert {len(t.example_ids) for t in ev_rl.calls + ev_rand.calls} == {50}
+    assert not (tmp_path / "random" / "policy_subset.json").exists()
+
+
+def test_run_name_separates_constructions():
+    from parallel_rl_data_selection.search import run_name
+
+    assert run_name(weights_cfg(), "rl") == "rl-weights"
+    assert run_name(cfg(), "rl") == "rl"
+    assert run_name(weights_cfg(), "random") == "random"
+    bad = cfg()
+    bad["search"]["construction"] = "nope"
+    with pytest.raises(ValueError):
+        run_name(bad, "rl")

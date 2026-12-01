@@ -41,6 +41,13 @@ def table(header: list[str], rows: list[list[Any]]) -> str:
     return "\n".join(lines)
 
 
+def method_label(s: dict[str, Any]) -> str:
+    """Method name with the subset construction, e.g. ``rl (weights)``."""
+    if s["method"] != "rl":
+        return s["method"]
+    return f"rl ({s.get('construction') or 'quota'})"
+
+
 def collect(cfg: dict) -> dict[str, Any]:
     search_dir = Path(cfg["search"]["output_dir"])
     searches = []
@@ -60,6 +67,8 @@ def collect(cfg: dict) -> dict[str, Any]:
                     "method", "seed", "evaluator", "runner", "num_workers", "gpus_per_worker",
                     "trials", "search_wall_s", "best_reward", "final_policy_entropy",
                     "evaluator_startup_s", "subset_size", "train_steps", "examples_per_cluster",
+                    "construction", "weight_sigma", "initial_policy_entropy",
+                    "final_kl_from_prior", "noisy_cluster_mass",
                 )},
                 "trial_s_mean": statistics.mean(t["total_s"] for t in trials),
                 "worker_idle_s_total": sum(idle) if idle else None,
@@ -71,7 +80,7 @@ def collect(cfg: dict) -> dict[str, Any]:
     by_key = defaultdict(dict)
     for s in searches:
         if s["evaluator"] == "ray":
-            by_key[(s["method"], s["seed"], s["runner"])][s["num_workers"]] = s
+            by_key[(method_label(s), s["seed"], s["runner"])][s["num_workers"]] = s
     for (method, seed, runner), runs in sorted(by_key.items()):
         if 1 in runs:
             for n, r in sorted(runs.items()):
@@ -144,7 +153,10 @@ def render(res: dict[str, Any], config_path: str) -> str:
         rows.append(["Splits", f"pool {sp['pool']['n']:,} / val {sp['val']['n']:,} / test {sp['test']['n']:,}", "—", "—"])
         if "labels_flipped" in sp["pool"]:
             flipped = sp["pool"]["labels_flipped"]
-            rows.append(["Label noise", f"{flipped:,} pool labels flipped ({flipped / sp['pool']['n']:.0%}); val and test clean", "—", "—"])
+            where = ""
+            if res["splits"].get("noisy_clusters"):
+                where = f", all in {len(res['splits']['noisy_clusters'])} of the clusters"
+            rows.append(["Label noise", f"{flipped:,} pool labels flipped ({flipped / sp['pool']['n']:.0%}){where}; val and test clean", "—", "—"])
     if res["embed"]:
         e = res["embed"]
         rows.append(["Embedding", e["model"], e["device"], fmt_s(e["encode_s"])])
@@ -159,7 +171,12 @@ def render(res: dict[str, Any], config_path: str) -> str:
         for s in res["searches"]:
             ent = "—"
             if s["method"] == "rl" and s["policy_entropy_max"]:
-                ent = f"{s['final_policy_entropy']:.2f} / {s['policy_entropy_max']:.2f}"
+                start = s.get("initial_policy_entropy") or s["policy_entropy_max"]
+                ent = f"{start:.2f} → {s['final_policy_entropy']:.2f}"
+            noisy = "—"
+            if s.get("noisy_cluster_mass"):
+                m = s["noisy_cluster_mass"]
+                noisy = f"{m['initial']:.0%} → {m['final']:.0%}"
             evaluator = s["evaluator"] or "serial"
             if evaluator == "ray":
                 evaluator += f" ×{s['num_workers']}"
@@ -168,13 +185,14 @@ def render(res: dict[str, Any], config_path: str) -> str:
             if s["runner"] == "synthetic":
                 evaluator += ", synthetic"
             rows.append([
-                s["run"], s["method"], evaluator, s["trials"], fmt_s(s["search_wall_s"]),
-                fmt_s(s["trial_s_mean"]), f"{s['best_reward'] * 100:.2f}", ent,
+                s["run"], method_label(s), evaluator, s["trials"], fmt_s(s["search_wall_s"]),
+                fmt_s(s["trial_s_mean"]), f"{s['best_reward'] * 100:.2f}", ent, noisy,
             ])
-        out += [table(
-            ["Run", "Method", "Evaluator", "Trials", "Search wall", "Mean trial", "Best val macro-F1", "Final entropy / max"],
-            rows,
-        ), ""]
+        headers = ["Run", "Method", "Evaluator", "Trials", "Search wall", "Mean trial",
+                   "Best val macro-F1", "Policy entropy (start → end)", "Policy weight on noisy clusters"]
+        if all(r[-1] == "—" for r in rows):
+            headers, rows = headers[:-1], [r[:-1] for r in rows]
+        out += [table(headers, rows), ""]
     else:
         out += ["_No search runs yet._", ""]
 

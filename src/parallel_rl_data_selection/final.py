@@ -64,6 +64,18 @@ def build_sources(
                 "example_ids": winner["example_ids"],
             }
         )
+        policy_path = run / "policy_subset.json"
+        if policy_path.exists():
+            sources.append(
+                {
+                    "source": f"{run.name}_policy",
+                    "kind": "policy_mean",
+                    "method": summary.get("method"),
+                    "evaluator": summary.get("evaluator"),
+                    "num_workers": summary.get("num_workers"),
+                    "example_ids": json.loads(policy_path.read_text())["example_ids"],
+                }
+            )
     rng = np.random.default_rng(cfg["seed"] + 2)
     sources.append(
         {

@@ -1,0 +1,27 @@
+# Structured label noise: 40% of labels flipped inside a random half of the clusters, none in
+# the rest (about 20% of the pool overall). Unlike the uniform noise in noise.yaml, clusters
+# now differ in quality, so a cluster-level policy has something to find.
+# Validation and test stay clean. The clean pool's embeddings and clusters are reused, so
+# cluster the clean pool first (python -m parallel_rl_data_selection.cluster).
+base: search.yaml
+
+data:
+  dir: data/noise_structured/splits
+  label_noise:
+    rate: 0.4               # fraction of labels flipped within the noisy clusters
+    seed: 0
+    cluster_fraction: 0.5   # fraction of clusters that are noisy, chosen at random
+    cluster_dir: data/clusters
+
+search:
+  reference_score: null     # the clean-pool pilot score does not apply here
+  output_dir: results/noise_structured/search
+
+replay:
+  output_dir: results/noise_structured/replay
+
+final:
+  output_dir: results/noise_structured/final
+
+pilot:
+  output: results/noise_structured/pilot/trials.jsonl

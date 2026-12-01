@@ -307,6 +307,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 67.37307293323977,
       "worker_idle_s_total": 0.6768620014190674,
       "policy_entropy_max": 3.4657359027997265
@@ -327,6 +332,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 68.1802193162893,
       "worker_idle_s_total": 0.6744563579559326,
       "policy_entropy_max": 3.4657359027997265
@@ -347,8 +357,38 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 66.22031399558924,
       "worker_idle_s_total": 0.6807646751403809,
+      "policy_entropy_max": 3.4657359027997265
+    },
+    {
+      "run": "rl-weights_seed0_ray1",
+      "method": "rl",
+      "seed": 0,
+      "evaluator": "ray",
+      "runner": "trial",
+      "num_workers": 1,
+      "gpus_per_worker": 1.0,
+      "trials": 100,
+      "search_wall_s": 6707.579407441954,
+      "best_reward": 0.9192437346883746,
+      "final_policy_entropy": 3.2812788486480713,
+      "evaluator_startup_s": 10.577715192979667,
+      "subset_size": 5750,
+      "train_steps": 300,
+      "examples_per_cluster": null,
+      "construction": "weights",
+      "weight_sigma": 0.7,
+      "initial_policy_entropy": 3.381645679473877,
+      "final_kl_from_prior": 0.111917644739151,
+      "noisy_cluster_mass": null,
+      "trial_s_mean": 67.04225898727658,
+      "worker_idle_s_total": 0.7197873592376709,
       "policy_entropy_max": 3.4657359027997265
     },
     {
@@ -367,6 +407,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 67.77397601547995,
       "worker_idle_s_total": 0.718010663986206,
       "policy_entropy_max": 3.4657359027997265
@@ -387,6 +432,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 117.91098121008004,
       "worker_idle_s_total": 44.43524527549744,
       "policy_entropy_max": 3.4657359027997265
@@ -407,6 +457,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 68.23828103033142,
       "worker_idle_s_total": 0.714064359664917,
       "policy_entropy_max": 3.4657359027997265
@@ -427,6 +482,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 118.56310490471064,
       "worker_idle_s_total": 36.97592353820801,
       "policy_entropy_max": 3.4657359027997265
@@ -447,6 +507,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 67.90380787330898,
       "worker_idle_s_total": 0.716660737991333,
       "policy_entropy_max": 3.4657359027997265
@@ -467,6 +532,11 @@
       "subset_size": 5750,
       "train_steps": 300,
       "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": null,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
       "trial_s_mean": 118.1790879352593,
       "worker_idle_s_total": 39.097829818725586,
       "policy_entropy_max": 3.4657359027997265
@@ -474,7 +544,7 @@
   ],
   "speedups": [
     {
-      "method": "rl",
+      "method": "rl (quota)",
       "seed": 0,
       "runner": "trial",
       "workers": 2,
@@ -485,7 +555,7 @@
       "trials_equal": true
     },
     {
-      "method": "rl",
+      "method": "rl (quota)",
       "seed": 1,
       "runner": "trial",
       "workers": 2,
@@ -496,7 +566,7 @@
       "trials_equal": true
     },
     {
-      "method": "rl",
+      "method": "rl (quota)",
       "seed": 2,
       "runner": "trial",
       "workers": 2,
@@ -768,6 +838,54 @@
       "search_val_macro_f1": null,
       "train_steps": 1079,
       "train_s_mean": 192.36249453300357,
+      "test_n": 7600
+    },
+    "rl-weights_seed0_ray1": {
+      "kind": "search_winner",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.9190789473684211,
+        0.9227631578947368,
+        0.9193421052631578
+      ],
+      "test_macro_f1": [
+        0.91909729315493,
+        0.9227690284214674,
+        0.9192309474611412
+      ],
+      "val_macro_f1": [
+        0.921092375601956,
+        0.9226468464954503,
+        0.9213091733451604
+      ],
+      "search_val_macro_f1": 0.9192437346883746,
+      "train_steps": 1079,
+      "train_s_mean": 199.34687576898918,
+      "test_n": 7600
+    },
+    "rl-weights_seed0_ray1_policy": {
+      "kind": "policy_mean",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.9223684210526316,
+        0.9228947368421052,
+        0.9207894736842105
+      ],
+      "test_macro_f1": [
+        0.922077483199319,
+        0.9229186077180427,
+        0.9206294532866093
+      ],
+      "val_macro_f1": [
+        0.9210385298770687,
+        0.9234353750935856,
+        0.9200876433152081
+      ],
+      "search_val_macro_f1": null,
+      "train_steps": 1079,
+      "train_s_mean": 199.44163550267695,
       "test_n": 7600
     },
     "rl_seed0_ray1": {

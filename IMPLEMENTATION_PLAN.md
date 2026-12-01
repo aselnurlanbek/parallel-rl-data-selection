@@ -60,6 +60,11 @@ The two seeds at 300 steps differ by 0.4 macro-F1 points on the same subset. Tha
    - Each chosen cluster contributes a fixed quota of distinct examples drawn at random with the trial seed (`search.examples_per_cluster`, default 360), until the next cluster would exceed the subset size. The last cluster contributes only the remainder. Every subset therefore has exactly the fixed size. A quota is needed because AG News clusters at k = 32 hold 1.4k–9k examples (median 3.3k) and are 83% single-label on average: whole clusters would put only one to three label-skewed clusters in a 5% subset. With the quota, about 16 of 32 clusters enter each subset, as in the paper's per-cluster subsampling.
    - Log the ordered cluster choices, the per-step log probabilities, the example IDs, and the seed.
 
+   **Revision after the first results (weights construction, now the default).** The quota construction above leaves about half of the clusters out of every subset. Its subsets scored below uniform random ones on average (0.909 against 0.913 validation macro-F1 on the clean pool), so the search started behind the baseline. The replacement keeps one log-weight per cluster, initialised to the cluster's share of the pool:
+   - A candidate samples log-weights from a Gaussian centred on the policy's (fixed standard deviation `search.weight_sigma`) and draws examples from every cluster in proportion to the softmax of the sample. Every subset still has exactly the fixed size.
+   - The log probability is the Gaussian density of the sampled log-weights, so REINFORCE applies unchanged. The regulariser is the KL divergence from the pool shares instead of an entropy bonus.
+   - The unperturbed starting policy is uniform random sampling of the pool. One subset drawn from the final policy is evaluated alongside the validation winner.
+
 3. **Policy update (REINFORCE).**
    - Reward for candidate *i*: validation macro-F1 of its trial.
    - Advantage: reward minus the **mean reward of the current candidate batch**, optionally divided by the batch standard deviation. The fixed reference score is kept only for reporting.
@@ -78,6 +83,8 @@ The two seeds at 300 steps differ by 0.4 macro-F1 points on the same subset. Tha
 7. **Final evaluation.** Pick each search run's winning subset using validation results. Because validation is used both for rewards and for winner selection, the winner's validation score is optimistically biased. Retrain each winner from a fresh initialization using the same final recipe, then report official test accuracy and macro-F1. Never use the test split during search.
 
 8. **Optional label-noise condition.** Make a noisy copy of the training pool by flipping 20% of labels uniformly to a different class, using a fixed seed. Keep validation and test clean. Re-run clustering assignment (embeddings are unchanged) and repeat RL vs. random search with an identical budget. This tests whether selection helps where the paper found it helps.
+
+   **Revision: structured noise.** Uniform flips make every cluster about equally noisy, so a cluster-level policy cannot avoid them, and RL tied with random search there (88.64 against 88.70 test macro-F1 over three seeds). `configs/noise_structured.yaml` flips 40% of labels inside a random half of the clusters and none elsewhere, about 19% of the pool, so clusters differ in quality.
 
 ## Measurements and fallback
 

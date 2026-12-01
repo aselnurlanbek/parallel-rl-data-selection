@@ -60,3 +60,15 @@ def test_report_handles_missing_outputs(tmp_path):
     }
     md = render(collect(cfg), "configs/x.yaml")
     assert "_No search runs yet._" in md and "_No final records yet._" in md
+
+
+def test_policy_subset_becomes_its_own_source(tmp_path):
+    run = write_run(tmp_path, "rl-weights_seed0_serial", 0.8)
+    (run / "policy_subset.json").write_text(json.dumps({"example_ids": ["c", "d"]}))
+    sources = build_sources({"seed": 0}, [run], [f"train-{i}" for i in range(100)], 20, True)
+    assert [(s["source"], s["kind"]) for s in sources] == [
+        ("rl-weights_seed0_serial", "search_winner"),
+        ("rl-weights_seed0_serial_policy", "policy_mean"),
+        ("random_single", "random_single"),
+    ]
+    assert sources[1]["example_ids"] == ["c", "d"]

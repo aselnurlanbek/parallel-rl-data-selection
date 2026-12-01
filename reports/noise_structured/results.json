@@ -1,0 +1,544 @@
+{
+  "splits": {
+    "dataset": "fancyzhx/ag_news",
+    "seed": 0,
+    "val_size": 5000,
+    "pool_size": null,
+    "label_noise": {
+      "rate": 0.4,
+      "seed": 0,
+      "cluster_fraction": 0.5,
+      "cluster_dir": "data/clusters"
+    },
+    "noisy_clusters": [
+      0,
+      1,
+      5,
+      6,
+      7,
+      8,
+      11,
+      16,
+      17,
+      18,
+      22,
+      23,
+      24,
+      26,
+      27,
+      30
+    ],
+    "label_names": [
+      "World",
+      "Sports",
+      "Business",
+      "Sci/Tech"
+    ],
+    "splits": {
+      "pool": {
+        "n": 115000,
+        "label_counts": {
+          "0": 26276,
+          "1": 32497,
+          "2": 28282,
+          "3": 27945
+        },
+        "ids_sha256_16": "70f85e2e8060964d",
+        "labels_flipped": 21730
+      },
+      "val": {
+        "n": 5000,
+        "label_counts": {
+          "0": 1250,
+          "1": 1250,
+          "2": 1250,
+          "3": 1250
+        },
+        "ids_sha256_16": "8df9aa3c3f807dcf"
+      },
+      "test": {
+        "n": 7600,
+        "label_counts": {
+          "0": 1900,
+          "1": 1900,
+          "2": 1900,
+          "3": 1900
+        },
+        "ids_sha256_16": "1d5074932d614d53"
+      }
+    }
+  },
+  "embed": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "n": 115000,
+    "dim": 384,
+    "ids_sha256_16": "70f85e2e8060964d",
+    "device": "cuda",
+    "gpu_name": "NVIDIA GeForce RTX 3090",
+    "model_load_s": 1.2992066550000345,
+    "encode_s": 22.015544923999983,
+    "examples_per_s": 5223.581809898065
+  },
+  "cluster": {
+    "k": 32,
+    "seed": 0,
+    "ids_sha256_16": "70f85e2e8060964d",
+    "device": "cuda",
+    "fit_s": 0.7674934039999926,
+    "inertia": 89934.6328125,
+    "sizes": [
+      3080,
+      1414,
+      3272,
+      4616,
+      4070,
+      2921,
+      2909,
+      3721,
+      3596,
+      2758,
+      9058,
+      3266,
+      4454,
+      5109,
+      2551,
+      2419,
+      3296,
+      3571,
+      3603,
+      3046,
+      1606,
+      5130,
+      2237,
+      6366,
+      5258,
+      1792,
+      3404,
+      4078,
+      1998,
+      5423,
+      1605,
+      3373
+    ],
+    "empty_clusters": 0,
+    "label_counts": [
+      [
+        3054,
+        5,
+        10,
+        11
+      ],
+      [
+        19,
+        2,
+        114,
+        1279
+      ],
+      [
+        656,
+        114,
+        277,
+        2225
+      ],
+      [
+        195,
+        4347,
+        55,
+        19
+      ],
+      [
+        1412,
+        676,
+        1434,
+        548
+      ],
+      [
+        2002,
+        72,
+        389,
+        458
+      ],
+      [
+        139,
+        23,
+        81,
+        2666
+      ],
+      [
+        13,
+        1,
+        442,
+        3265
+      ],
+      [
+        36,
+        22,
+        854,
+        2684
+      ],
+      [
+        215,
+        77,
+        2328,
+        138
+      ],
+      [
+        56,
+        8954,
+        33,
+        15
+      ],
+      [
+        202,
+        6,
+        3028,
+        30
+      ],
+      [
+        408,
+        153,
+        3633,
+        260
+      ],
+      [
+        4998,
+        7,
+        82,
+        22
+      ],
+      [
+        18,
+        4,
+        315,
+        2214
+      ],
+      [
+        1577,
+        104,
+        323,
+        415
+      ],
+      [
+        3251,
+        11,
+        1,
+        33
+      ],
+      [
+        235,
+        3,
+        3154,
+        179
+      ],
+      [
+        3146,
+        60,
+        148,
+        249
+      ],
+      [
+        278,
+        2641,
+        32,
+        95
+      ],
+      [
+        50,
+        59,
+        221,
+        1276
+      ],
+      [
+        148,
+        4937,
+        31,
+        14
+      ],
+      [
+        27,
+        3,
+        209,
+        1998
+      ],
+      [
+        277,
+        6019,
+        41,
+        29
+      ],
+      [
+        150,
+        10,
+        4562,
+        536
+      ],
+      [
+        7,
+        0,
+        205,
+        1580
+      ],
+      [
+        1934,
+        121,
+        885,
+        464
+      ],
+      [
+        3761,
+        82,
+        167,
+        68
+      ],
+      [
+        298,
+        69,
+        1001,
+        630
+      ],
+      [
+        106,
+        156,
+        4191,
+        970
+      ],
+      [
+        48,
+        12,
+        310,
+        1235
+      ],
+      [
+        34,
+        0,
+        194,
+        3145
+      ]
+    ]
+  },
+  "searches": [
+    {
+      "run": "random_seed0_ray1",
+      "method": "random",
+      "seed": 0,
+      "evaluator": "ray",
+      "runner": "trial",
+      "num_workers": 1,
+      "gpus_per_worker": 1.0,
+      "trials": 100,
+      "search_wall_s": 6674.104160482995,
+      "best_reward": 0.9047230784512387,
+      "final_policy_entropy": 3.465736150741577,
+      "evaluator_startup_s": 10.550270334002562,
+      "subset_size": 5750,
+      "train_steps": 300,
+      "examples_per_cluster": 360,
+      "construction": null,
+      "weight_sigma": null,
+      "initial_policy_entropy": 3.465736150741577,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": null,
+      "trial_s_mean": 66.70880715869134,
+      "worker_idle_s_total": 0.679009199142456,
+      "policy_entropy_max": 3.4657359027997265
+    },
+    {
+      "run": "rl-weights_seed0_ray1",
+      "method": "rl",
+      "seed": 0,
+      "evaluator": "ray",
+      "runner": "trial",
+      "num_workers": 1,
+      "gpus_per_worker": 1.0,
+      "trials": 100,
+      "search_wall_s": 6767.97418799001,
+      "best_reward": 0.9084371744340142,
+      "final_policy_entropy": 3.251676082611084,
+      "evaluator_startup_s": 10.469176387006883,
+      "subset_size": 5750,
+      "train_steps": 300,
+      "examples_per_cluster": null,
+      "construction": "weights",
+      "weight_sigma": 0.7,
+      "initial_policy_entropy": 3.381645679473877,
+      "final_kl_from_prior": 0.2054332196712494,
+      "noisy_cluster_mass": {
+        "initial": 0.47239128686487675,
+        "final": 0.3224178198724985
+      },
+      "trial_s_mean": 67.6458205536555,
+      "worker_idle_s_total": 0.7305862903594971,
+      "policy_entropy_max": 3.4657359027997265
+    },
+    {
+      "run": "rl_seed0_ray1",
+      "method": "rl",
+      "seed": 0,
+      "evaluator": "ray",
+      "runner": "trial",
+      "num_workers": 1,
+      "gpus_per_worker": 1.0,
+      "trials": 100,
+      "search_wall_s": 6730.334373116959,
+      "best_reward": 0.9095835043537005,
+      "final_policy_entropy": 3.246309995651245,
+      "evaluator_startup_s": 10.601854439009912,
+      "subset_size": 5750,
+      "train_steps": 300,
+      "examples_per_cluster": 360,
+      "construction": "quota",
+      "weight_sigma": null,
+      "initial_policy_entropy": 3.465736150741577,
+      "final_kl_from_prior": null,
+      "noisy_cluster_mass": {
+        "initial": 0.5,
+        "final": 0.4215865507721901
+      },
+      "trial_s_mean": 67.26706337476907,
+      "worker_idle_s_total": 0.7185652256011963,
+      "policy_entropy_max": 3.4657359027997265
+    }
+  ],
+  "speedups": [],
+  "replays": [],
+  "final": {
+    "full": {
+      "kind": "full",
+      "n_seeds": 1,
+      "subset_size": 115000,
+      "test_accuracy": [
+        0.9356578947368421
+      ],
+      "test_macro_f1": [
+        0.9356188387411922
+      ],
+      "val_macro_f1": [
+        0.9367574429903911
+      ],
+      "search_val_macro_f1": null,
+      "train_steps": 7188,
+      "train_s_mean": 1322.7465792300063,
+      "test_n": 7600
+    },
+    "random_seed0_ray1": {
+      "kind": "search_winner",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.8618421052631579,
+        0.8492105263157895,
+        0.8601315789473685
+      ],
+      "test_macro_f1": [
+        0.8617229411231222,
+        0.848968649815641,
+        0.8602005632331224
+      ],
+      "val_macro_f1": [
+        0.8637727006409167,
+        0.8408729459213792,
+        0.8645545490664697
+      ],
+      "search_val_macro_f1": 0.9047230784512387,
+      "train_steps": 1079,
+      "train_s_mean": 200.58777371566975,
+      "test_n": 7600
+    },
+    "random_single": {
+      "kind": "random_single",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.8532894736842105,
+        0.8501315789473685,
+        0.8571052631578947
+      ],
+      "test_macro_f1": [
+        0.85312905403433,
+        0.8494833769757614,
+        0.8566973390279963
+      ],
+      "val_macro_f1": [
+        0.8496131495627351,
+        0.8575895045606658,
+        0.8505552477786733
+      ],
+      "search_val_macro_f1": null,
+      "train_steps": 1079,
+      "train_s_mean": 197.25932952433746,
+      "test_n": 7600
+    },
+    "rl-weights_seed0_ray1": {
+      "kind": "search_winner",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.8652631578947368,
+        0.8757894736842106,
+        0.8746052631578948
+      ],
+      "test_macro_f1": [
+        0.8646929704838879,
+        0.8752904237946468,
+        0.8742082428543173
+      ],
+      "val_macro_f1": [
+        0.8632089529833162,
+        0.877011083840094,
+        0.8712877297684272
+      ],
+      "search_val_macro_f1": 0.9084371744340142,
+      "train_steps": 1079,
+      "train_s_mean": 201.23261350532994,
+      "test_n": 7600
+    },
+    "rl-weights_seed0_ray1_policy": {
+      "kind": "policy_mean",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.8867105263157895,
+        0.8735526315789474,
+        0.8796052631578948
+      ],
+      "test_macro_f1": [
+        0.886754549666619,
+        0.8734237431582654,
+        0.879385268527861
+      ],
+      "val_macro_f1": [
+        0.8874395940830841,
+        0.8736138607023018,
+        0.8769417101315513
+      ],
+      "search_val_macro_f1": null,
+      "train_steps": 1079,
+      "train_s_mean": 200.86497943667928,
+      "test_n": 7600
+    },
+    "rl_seed0_ray1": {
+      "kind": "search_winner",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.8773684210526316,
+        0.886578947368421,
+        0.8864473684210527
+      ],
+      "test_macro_f1": [
+        0.8770528634073889,
+        0.8863651347622762,
+        0.8863115856738227
+      ],
+      "val_macro_f1": [
+        0.8749639982092055,
+        0.8886189233381733,
+        0.8857331890714819
+      ],
+      "search_val_macro_f1": 0.9095835043537005,
+      "train_steps": 1079,
+      "train_s_mean": 199.29409926066486,
+      "test_n": 7600
+    }
+  }
+}

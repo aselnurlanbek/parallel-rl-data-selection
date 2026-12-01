@@ -18,8 +18,14 @@ cluster:
 
 search:
   seed: null              # null = top-level seed; vary this (not `seed`) to repeat searches
+  construction: weights   # how the RL policy builds a subset:
+                          #   weights - draw from every cluster in proportion to learned
+                          #             weights; starts as uniform random sampling
+                          #   quota   - pick clusters, examples_per_cluster from each
+                          #             (the first results; run dirs rl_seed*)
+  weight_sigma: 0.7       # weights only: std of the exploration noise on the log-weights
   train_steps: 300        # pilot: 64 s/trial, val macro-F1 0.912 (150 steps: 37 s, 0.896)
-  examples_per_cluster: 360  # random draw per chosen cluster -> ~16 of 32 clusters per subset;
+  examples_per_cluster: 360  # quota only: random draw per chosen cluster -> ~16 of 32 clusters per subset;
                              # null = whole clusters (only 1-3 clusters fit in a 5% subset)
   batch_size: 4           # candidates per policy update; fixed across all runs
   num_updates: 25         # total trials = batch_size * num_updates = 100, ~1.8 h per search

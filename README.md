@@ -90,6 +90,30 @@ python -m parallel_rl_data_selection.replay
 
 Ray refuses to start more workers than there are GPUs. To run two workers on one GPU set `parallel.gpus_per_worker=0.5`; that measures contention, not the one-GPU-per-worker speedup.
 
+### Workers on a second machine
+
+`parallel.address` joins a running Ray cluster instead of starting Ray locally, so a second worker can use the GPU of another PC on the same network. Each worker loads the splits from its own disk, so the second machine needs the same setup at the same absolute path:
+
+```bash
+# On the second PC: same repo commit at the same path as on the first, same conda env.
+conda env create -f environment.yml && conda activate parallel-rl-ds
+# From the first PC, copy the splits (the only data the workers read):
+rsync -a data/splits/ <user>@<second-pc>:<same-repo-path>/data/splits/
+
+# First PC (head), then second PC:
+ray start --head --port=6379 --num-gpus=1
+ray start --address=<first-pc-ip>:6379 --num-gpus=1
+ray status                      # on the first PC: should list 2 nodes and 2 GPUs
+
+# First PC: check the cluster without the model, then run the real search.
+python -m parallel_rl_data_selection.replay --runner synthetic parallel.address=auto parallel.gpus_per_worker=0 synthetic.trial_s=2
+python -m parallel_rl_data_selection.search --method rl --evaluator ray --workers 2 parallel.address=auto
+
+ray stop                        # on both PCs when done
+```
+
+Cluster runs go to `<run>_seed<seed>_ray<N>_cluster/`, so they do not overwrite single-machine runs, and the report compares each with the one-worker run of the same method and seed. Both machines need matching Python and Ray versions and a firewall that lets them reach each other. With different GPU models every batch waits for the slower card, so the speedup is below 2×.
+
 Model-free check of the Ray path on any machine (2 s sleep per trial):
 
 ```bash

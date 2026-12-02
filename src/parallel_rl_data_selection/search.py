@@ -332,6 +332,8 @@ def main() -> None:
         p.error("--workers and --runner synthetic need --evaluator ray")
 
     tag = "serial" if args.evaluator == "serial" else f"ray{args.workers}"
+    if args.evaluator == "ray" and cfg["parallel"].get("address"):
+        tag += "_cluster"
     if args.runner == "synthetic":
         tag += "_synthetic"
     out_dir = (
@@ -372,6 +374,7 @@ def main() -> None:
             gpus_per_worker=pcfg["gpus_per_worker"],
             cpus_per_worker=pcfg["cpus_per_worker"],
             runner_kind=args.runner,
+            address=pcfg.get("address"),
         )
         worker_info = evaluator.worker_info
     evaluator_startup_s = time.perf_counter() - t0

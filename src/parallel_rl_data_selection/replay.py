@@ -115,7 +115,9 @@ def main() -> None:
     rcfg, pcfg = cfg["replay"], cfg["parallel"]
 
     out_dir = Path(rcfg["output_dir"]) / (
-        f"seed{cfg['seed']}" + ("_synthetic" if args.runner == "synthetic" else "")
+        f"seed{cfg['seed']}"
+        + ("_cluster" if pcfg.get("address") else "")
+        + ("_synthetic" if args.runner == "synthetic" else "")
     )
     if out_dir.exists():
         if not args.force:
@@ -140,6 +142,7 @@ def main() -> None:
             gpus_per_worker=pcfg["gpus_per_worker"],
             cpus_per_worker=pcfg["cpus_per_worker"],
             runner_kind=args.runner,
+            address=pcfg.get("address"),
         )
         startup = time.perf_counter() - t0
         try:

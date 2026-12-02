@@ -40,6 +40,9 @@ parallel:
   gpus_per_worker: 1.0    # one GPU per Ray worker; 0.5 lets two workers share one GPU
                           # (a contention experiment, not the plan's multi-GPU speedup)
   cpus_per_worker: 4
+  address: null           # null = start Ray on this machine; "auto" or "host:port" joins a
+                          # cluster started with `ray start`, so workers can use GPUs on
+                          # other machines (run dirs get a _cluster suffix)
 
 replay:
   num_candidates: 8       # predetermined candidates, evaluated in batches of search.batch_size

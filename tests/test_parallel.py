@@ -123,3 +123,26 @@ def test_compare_flags_tolerance_and_speedup():
     assert ok["runs"][2]["max_abs_reward_diff"] == pytest.approx(0.003)
     bad = compare({1: fake_run([0.80, 0.70], 10.0), 2: fake_run([0.81, 0.70], 5.0)}, 0.005)
     assert not bad["checks"]["rewards_within_tolerance"]
+
+
+def test_address_joins_a_cluster_and_spreads_workers_over_nodes():
+    """Two one-CPU nodes on this machine stand in for two PCs; each gets one worker."""
+    from ray.cluster_utils import Cluster
+
+    ray.shutdown()
+    cluster = Cluster(initialize_head=True, head_node_args={"num_cpus": 1, "num_gpus": 0})
+    cluster.add_node(num_cpus=1, num_gpus=0)
+    try:
+        ev = RayEvaluator(
+            CFG, 2, gpus_per_worker=0, cpus_per_worker=1, runner_kind="synthetic",
+            address=cluster.address,
+        )
+        results = ev.evaluate(tasks(4))
+        assert ev.num_nodes == 2
+        assert {r["worker_id"] for r in results} == {0, 1}
+        assert ev.last_batch_stats["overlap"]["overlap_fraction"] > 0.5
+        ev.shutdown()
+    finally:
+        ray.shutdown()
+        cluster.shutdown()
+        ray.init(num_cpus=4, num_gpus=0, include_dashboard=False, configure_logging=False)

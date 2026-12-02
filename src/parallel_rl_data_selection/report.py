@@ -70,6 +70,7 @@ def collect(cfg: dict) -> dict[str, Any]:
                     "construction", "weight_sigma", "initial_policy_entropy",
                     "final_kl_from_prior", "noisy_cluster_mass",
                 )},
+                "machines": len({w.get("host") for w in s.get("worker_info") or [{}]}),
                 "trial_s_mean": statistics.mean(t["total_s"] for t in trials),
                 "worker_idle_s_total": sum(idle) if idle else None,
                 "policy_entropy_max": updates[-1]["policy_entropy_max"] if updates else None,
@@ -77,27 +78,33 @@ def collect(cfg: dict) -> dict[str, Any]:
         )
 
     speedups = []
-    by_key = defaultdict(dict)
+    by_key = defaultdict(list)
     for s in searches:
         if s["evaluator"] == "ray":
-            by_key[(method_label(s), s["seed"], s["runner"])][s["num_workers"]] = s
+            by_key[(method_label(s), s["seed"], s["runner"])].append(s)
     for (method, seed, runner), runs in sorted(by_key.items()):
-        if 1 in runs:
-            for n, r in sorted(runs.items()):
-                if n > 1:
-                    speedups.append(
-                        {
-                            "method": method,
-                            "seed": seed,
-                            "runner": runner,
-                            "workers": n,
-                            "gpus_per_worker": r["gpus_per_worker"],
-                            "wall_1": runs[1]["search_wall_s"],
-                            "wall_n": r["search_wall_s"],
-                            "speedup": runs[1]["search_wall_s"] / r["search_wall_s"],
-                            "trials_equal": runs[1]["trials"] == r["trials"],
-                        }
-                    )
+        # Baseline: the one-worker run (the first by name if there are several). Every
+        # multi-worker run of the same method and seed is compared with it, so a shared-GPU
+        # run and a one-GPU-per-worker run each get a row.
+        base = next((r for r in runs if r["num_workers"] == 1), None)
+        if base is None:
+            continue
+        for r in sorted(runs, key=lambda r: (r["num_workers"], r["run"])):
+            if r["num_workers"] > 1:
+                speedups.append(
+                    {
+                        "method": method,
+                        "seed": seed,
+                        "runner": runner,
+                        "workers": r["num_workers"],
+                        "gpus_per_worker": r["gpus_per_worker"],
+                        "machines": r["machines"],
+                        "wall_1": base["search_wall_s"],
+                        "wall_n": r["search_wall_s"],
+                        "speedup": base["search_wall_s"] / r["search_wall_s"],
+                        "trials_equal": base["trials"] == r["trials"],
+                    }
+                )
 
     replays = []
     for path in sorted(Path(cfg["replay"]["output_dir"]).glob("*/report.json")):
@@ -182,6 +189,8 @@ def render(res: dict[str, Any], config_path: str) -> str:
                 evaluator += f" ×{s['num_workers']}"
                 if s["gpus_per_worker"] is not None and s["gpus_per_worker"] < 1:
                     evaluator += f" ({s['gpus_per_worker']:g} GPU each)"
+                if s["machines"] > 1:
+                    evaluator += f" on {s['machines']} machines"
             if s["runner"] == "synthetic":
                 evaluator += ", synthetic"
             rows.append([
@@ -202,7 +211,7 @@ def render(res: dict[str, Any], config_path: str) -> str:
         for sp in res["speedups"]:
             label = f"{sp['workers']}" + (
                 f" ({sp['gpus_per_worker']:g} GPU each, contention)" if sp["gpus_per_worker"] and sp["gpus_per_worker"] < 1 else ""
-            )
+            ) + (f" (on {sp['machines']} machines)" if sp.get("machines", 1) > 1 else "")
             rows.append([sp["method"], sp["seed"], sp["runner"] or "trial", label, fmt_s(sp["wall_1"]),
                          fmt_s(sp["wall_n"]), f"{sp['speedup']:.2f}×", "yes" if sp["trials_equal"] else "NO"])
         out += [table(["Method", "Seed", "Runner", "Workers", "1-worker wall", "N-worker wall", "Speedup", "Same trials"], rows), ""]

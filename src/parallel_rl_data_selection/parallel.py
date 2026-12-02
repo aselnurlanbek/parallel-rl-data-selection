@@ -7,6 +7,10 @@ adapter, head and optimizer (see ``TrialRunner``). ``RayEvaluator`` has the same
 batch is done, and returns results in task order. The caller applies one policy update per
 batch, so evaluation stays synchronous.
 
+With ``parallel.address`` set the workers are placed on a running multi-machine Ray cluster.
+Every machine then needs this package installed and the data directories at the same
+absolute paths, because each worker loads the splits from its own disk.
+
 ``SyntheticRunner`` is a model-free stand-in that sleeps for a fixed time and returns a
 deterministic reward. It exercises Ray scheduling, overlap and timing on any machine.
 """
@@ -98,6 +102,7 @@ class TrialWorker:
             "worker_id": self.worker_id,
             "pid": os.getpid(),
             "host": socket.gethostname(),
+            "node_id": ray.get_runtime_context().get_node_id(),
             "gpu_ids": [str(g) for g in ray.get_gpu_ids()],
             "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
             "startup_s": self.startup_s,
@@ -119,11 +124,17 @@ class RayEvaluator:
         gpus_per_worker: float = 1.0,
         cpus_per_worker: int = 4,
         runner_kind: str = "trial",
+        address: str | None = None,
     ) -> None:
+        """``address`` joins a running Ray cluster ("auto" or "host:port", started with
+        ``ray start``) so workers can sit on other machines; None starts Ray on this one."""
         if num_workers < 1:
             raise ValueError("num_workers must be at least 1")
         if not ray.is_initialized():
-            ray.init(include_dashboard=False, configure_logging=False)
+            if address:
+                ray.init(address=address, configure_logging=False)
+            else:
+                ray.init(include_dashboard=False, configure_logging=False)
         resources = ray.cluster_resources()
         need_gpu = num_workers * gpus_per_worker
         if need_gpu > resources.get("GPU", 0) + 1e-9:
@@ -150,6 +161,7 @@ class RayEvaluator:
             for i in range(num_workers)
         ]
         self.worker_info = ray.get([w.info.remote() for w in self.workers])
+        self.num_nodes = len({w["node_id"] for w in self.worker_info})
         self.startup_s = time.perf_counter() - t0
         self.last_batch_stats: dict[str, Any] | None = None
 

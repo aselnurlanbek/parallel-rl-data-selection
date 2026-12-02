@@ -392,6 +392,56 @@
       "policy_entropy_max": 3.4657359027997265
     },
     {
+      "run": "rl-weights_seed1_ray1",
+      "method": "rl",
+      "seed": 1,
+      "evaluator": "ray",
+      "runner": "trial",
+      "num_workers": 1,
+      "gpus_per_worker": 1.0,
+      "trials": 100,
+      "search_wall_s": 6713.4627140130615,
+      "best_reward": 0.920543368267068,
+      "final_policy_entropy": 3.201122283935547,
+      "evaluator_startup_s": 10.512778291944414,
+      "subset_size": 5750,
+      "train_steps": 300,
+      "examples_per_cluster": null,
+      "construction": "weights",
+      "weight_sigma": 0.7,
+      "initial_policy_entropy": 3.381645679473877,
+      "final_kl_from_prior": 0.189243346452713,
+      "noisy_cluster_mass": null,
+      "trial_s_mean": 67.10070647965418,
+      "worker_idle_s_total": 0.7257387638092041,
+      "policy_entropy_max": 3.4657359027997265
+    },
+    {
+      "run": "rl-weights_seed2_ray1",
+      "method": "rl",
+      "seed": 2,
+      "evaluator": "ray",
+      "runner": "trial",
+      "num_workers": 1,
+      "gpus_per_worker": 1.0,
+      "trials": 100,
+      "search_wall_s": 6841.009684936027,
+      "best_reward": 0.9190950235180693,
+      "final_policy_entropy": 3.358149528503418,
+      "evaluator_startup_s": 10.851558419992216,
+      "subset_size": 5750,
+      "train_steps": 300,
+      "examples_per_cluster": null,
+      "construction": "weights",
+      "weight_sigma": 0.7,
+      "initial_policy_entropy": 3.381645679473877,
+      "final_kl_from_prior": 0.10592875629663467,
+      "noisy_cluster_mass": null,
+      "trial_s_mean": 68.37600576343947,
+      "worker_idle_s_total": 0.7340199947357178,
+      "policy_entropy_max": 3.4657359027997265
+    },
+    {
       "run": "rl_seed0_ray1",
       "method": "rl",
       "seed": 0,
@@ -886,6 +936,102 @@
       "search_val_macro_f1": null,
       "train_steps": 1079,
       "train_s_mean": 199.44163550267695,
+      "test_n": 7600
+    },
+    "rl-weights_seed1_ray1": {
+      "kind": "search_winner",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.9202631578947369,
+        0.9181578947368421,
+        0.9188157894736843
+      ],
+      "test_macro_f1": [
+        0.9203075039804048,
+        0.9180449178316745,
+        0.9188828587291188
+      ],
+      "val_macro_f1": [
+        0.9218025951510938,
+        0.9206448805390218,
+        0.920472975117907
+      ],
+      "search_val_macro_f1": 0.920543368267068,
+      "train_steps": 1079,
+      "train_s_mean": 199.62739763568,
+      "test_n": 7600
+    },
+    "rl-weights_seed1_ray1_policy": {
+      "kind": "policy_mean",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.9211842105263158,
+        0.9193421052631578,
+        0.9202631578947369
+      ],
+      "test_macro_f1": [
+        0.9210714472061587,
+        0.9190814937451472,
+        0.9201699352479755
+      ],
+      "val_macro_f1": [
+        0.9225179031903467,
+        0.9207983225835473,
+        0.9190862829603708
+      ],
+      "search_val_macro_f1": null,
+      "train_steps": 1079,
+      "train_s_mean": 200.33857472400027,
+      "test_n": 7600
+    },
+    "rl-weights_seed2_ray1": {
+      "kind": "search_winner",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.9255263157894736,
+        0.9256578947368421,
+        0.9221052631578948
+      ],
+      "test_macro_f1": [
+        0.925352461115398,
+        0.9255773132812811,
+        0.9220200356823087
+      ],
+      "val_macro_f1": [
+        0.9214375408465272,
+        0.9258575042850796,
+        0.9223849803348332
+      ],
+      "search_val_macro_f1": 0.9190950235180693,
+      "train_steps": 1079,
+      "train_s_mean": 199.4909920426629,
+      "test_n": 7600
+    },
+    "rl-weights_seed2_ray1_policy": {
+      "kind": "policy_mean",
+      "n_seeds": 3,
+      "subset_size": 5750,
+      "test_accuracy": [
+        0.9219736842105263,
+        0.924078947368421,
+        0.9219736842105263
+      ],
+      "test_macro_f1": [
+        0.921890544675101,
+        0.9240347854219322,
+        0.921874621321791
+      ],
+      "val_macro_f1": [
+        0.9203753489000002,
+        0.9194625351022225,
+        0.924090803413161
+      ],
+      "search_val_macro_f1": null,
+      "train_steps": 1079,
+      "train_s_mean": 201.68613068305422,
       "test_n": 7600
     },
     "rl_seed0_ray1": {

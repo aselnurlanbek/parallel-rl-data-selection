@@ -6,6 +6,15 @@ Research question: does synchronous Ray evaluation shorten RL-based data selecti
 
 Reference: Jha, A., Gupta, H., & Nandi, A. (2025). *RL-Guided Data Selection for Language Model Finetuning.* arXiv:2509.25850.
 
+## Results
+
+Measured on one RTX 3090 with three search seeds; test scores are macro-F1 after retraining on the selected 5% subset. Full tables: [reports/results.md](reports/results.md) (clean pool), [reports/noise20/results.md](reports/noise20/results.md) (uniform noise) and [reports/noise_structured/results.md](reports/noise_structured/results.md) (structured noise).
+
+- **Speed:** two Ray workers sharing the one GPU finish a 100-trial search 1.15× faster than one worker (113 → 99 min), with trial-for-trial identical rewards and the same winner. This measures contention; the one-GPU-per-worker speedup needs a second GPU and is not measured.
+- **Clean pool:** RL selection ties with random selection. RL winners score 92.13 ± 0.28 (weights) and 91.94 ± 0.33 (quota), random-search winners 92.10 ± 0.23, one random subset 92.17 ± 0.07, the full pool 94.59.
+- **Uniform label noise (20%):** RL and random search tie again (88.64 ± 0.61 against 88.70 ± 0.73); both beat one random subset (87.91 ± 0.39).
+- **Structured label noise (40% in half of the clusters):** RL is ahead of random search on average, 88.04 ± 1.05 (quota) and 87.00 ± 1.08 (weights) against 86.08 ± 1.41, and ahead on two of three seeds. The gain is about the size of the spread.
+
 ## Setup
 
 ```bash

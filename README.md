@@ -100,6 +100,13 @@ conda env create -f environment.yml && conda activate parallel-rl-ds
 # From the first PC, copy the splits (the only data the workers read):
 rsync -a data/splits/ <user>@<second-pc>:<same-repo-path>/data/splits/
 
+# Ray requires token authentication once the head listens on the network. Create the token
+# on the first PC, copy it to the second, and set RAY_AUTH_MODE=token in every shell that
+# runs a ray or search/replay command below.
+ray get-auth-token --generate                          # first PC, writes ~/.ray/auth_token
+scp ~/.ray/auth_token <user>@<second-pc>:.ray/auth_token   # second PC: mkdir -p ~/.ray first
+export RAY_AUTH_MODE=token                             # both PCs
+
 # First PC (head), then second PC:
 ray start --head --port=6379 --num-gpus=1
 ray start --address=<first-pc-ip>:6379 --num-gpus=1
@@ -136,6 +143,8 @@ python -m parallel_rl_data_selection.report     # -> reports/results.md, reports
 ## Demo
 
 Runs every stage on a 4,000-example pool with tiny trials (`configs/demo.yaml`); CPU is enough and the numbers are not results.
+
+The demo's data is bundled in `sample_data/`: a 4,000-example pool, 400 validation examples and the 7,600-example test split of AG News (`fancyzhx/ag_news` on Hugging Face) as Parquet files with columns `id, text, label`, plus the manifest. `scripts/demo.sh` copies it to `data/demo/splits/`, so the demo does not download the dataset; the models are still downloaded on first use. The full experiment downloads AG News itself.
 
 ```bash
 conda activate parallel-rl-ds
@@ -192,6 +201,7 @@ pytest -m "not network"
 ## Layout
 
 - `src/parallel_rl_data_selection/` — `data.py` (splits), `trial.py` (one LoRA trial, reusable as a persistent worker), `pilot.py` (day 1–2 timing pilot), `embed.py` and `cluster.py` (cached embeddings and k-means), `policy.py` (weight and quota cluster policies, subset construction, REINFORCE), `search.py` (synchronous search runner and evaluator interface), `parallel.py` (Ray workers and evaluator), `replay.py` (1 vs N worker replay), `config.py`.
+- `sample_data/` — small AG News splits used by the demo.
 - `configs/` — experiment settings (`search.yaml` inherits from `pilot.yaml`; `noise.yaml`, `noise_structured.yaml` and `demo.yaml` inherit from `search.yaml`).
 - `tests/` — split isolation, trial reproducibility and adapter reset, k-means, exact subset size, without-replacement log probabilities, REINFORCE learning on a synthetic reward, trial-budget parity between methods, and Ray result order, overlap, speedup and GPU over-subscription refusal.
 - `reports/` — timing and quality tables.

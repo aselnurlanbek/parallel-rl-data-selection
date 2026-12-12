@@ -7,6 +7,12 @@ cd "$(dirname "$0")/.."
 CFG=configs/demo.yaml
 M=parallel_rl_data_selection
 
+# Use the bundled sample splits (sample_data/) so the demo does not download AG News.
+if [ ! -f data/demo/splits/manifest.json ]; then
+  mkdir -p data/demo/splits
+  cp sample_data/*.parquet sample_data/manifest.json data/demo/splits/
+fi
+
 python -m $M.data --config $CFG
 python -m $M.cluster --config $CFG
 python -m $M.search --config $CFG --method rl --force

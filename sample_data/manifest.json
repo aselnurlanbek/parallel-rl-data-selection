@@ -1,0 +1,46 @@
+{
+  "dataset": "fancyzhx/ag_news",
+  "seed": 0,
+  "val_size": 400,
+  "pool_size": 4000,
+  "label_noise": null,
+  "noisy_clusters": null,
+  "label_names": [
+    "World",
+    "Sports",
+    "Business",
+    "Sci/Tech"
+  ],
+  "splits": {
+    "pool": {
+      "n": 4000,
+      "label_counts": {
+        "0": 1000,
+        "1": 1000,
+        "2": 1000,
+        "3": 1000
+      },
+      "ids_sha256_16": "ba4912da8c50f938"
+    },
+    "val": {
+      "n": 400,
+      "label_counts": {
+        "0": 100,
+        "1": 100,
+        "2": 100,
+        "3": 100
+      },
+      "ids_sha256_16": "da664b8c70d24d05"
+    },
+    "test": {
+      "n": 7600,
+      "label_counts": {
+        "0": 1900,
+        "1": 1900,
+        "2": 1900,
+        "3": 1900
+      },
+      "ids_sha256_16": "1d5074932d614d53"
+    }
+  }
+}
